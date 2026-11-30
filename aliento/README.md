@@ -34,10 +34,29 @@ npm run dev        # http://localhost:5173
    **Modo estricto**.
 4. En **Ajustes** activa el **Modo compromiso** y prueba a terminar el bloqueo antes de tiempo.
 
-Como app de escritorio (en un Mac):
+## Instalarla en tu Mac
+
+Necesitas **Node.js 22.12 o superior** (el instalador LTS de [nodejs.org](https://nodejs.org)). Si al usar
+`git` el Mac te pide instalar las herramientas de desarrollo, acepta.
 
 ```bash
-npm run electron:dev     # Vite + Electron con recarga en caliente
+git clone --branch claude/busy-mccarthy-j0b3wu https://github.com/Sergioogomezz/Road-map.git
+cd Road-map/aliento
+npm install
+npm run electron:app
+```
+
+Al terminar, abre en Finder `release/mac-arm64/` (Mac con chip Apple) o `release/mac/` (Mac con Intel),
+arrastra **Aliento.app** a **Aplicaciones** y ábrela. Aparece en el Dock y en la barra de menú. Si macOS
+pide confirmación, ve a **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente**.
+
+La app se firma de forma local (firma *ad hoc*): sirve para tu Mac. Para pasársela a otras personas hay
+que firmarla y notarizarla con una cuenta de Apple Developer.
+
+Otros comandos de escritorio:
+
+```bash
+npm run electron:dev     # Vite + Electron con recarga en caliente, para hacer cambios
 npm run electron:build   # DMG para Apple Silicon e Intel en release/
 ```
 
@@ -146,7 +165,8 @@ barra de menú y el título de la ventana.
 - `electron/preload.cts`: expone `window.aliento` (aislamiento de contexto y *sandbox* activados).
 - La ventana principal y el popover comparten estado por `localStorage` y se sincronizan con el evento `storage`.
 - `npm run icons` regenera `electron/assets/trayTemplate(@2x).png` y `build/icon.png`.
-- Para distribuir fuera del Mac de desarrollo hay que firmar y notarizar con una cuenta de Apple Developer
+- Sin certificado, la app se firma *ad hoc* (`"identity": "-"` en `package.json`). Para distribuirla hay que
+  quitar esa línea, activar `hardenedRuntime`, y firmar y notarizar con una cuenta de Apple Developer
   (variables `CSC_LINK`, `APPLE_ID`… de electron-builder).
 
 ### Interceptación real (siguiente paso)
