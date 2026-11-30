@@ -1,0 +1,476 @@
+/* VOICE   everyday: un hábito íntimo, tono sereno y directo
+   IDEA    una app nativa de macOS: barra lateral translúcida, hojas, popovers y la isla de actividad
+   PICTURE el halo de respiración y el temporizador del bloqueo en curso
+   COLOUR  carbón #0F1115 / piedra #F7F7F5, tarjetas #171A21 / #FFF, acento pizarra, salvia o índigo apagado, rojo desaturado solo para bloqueos estrictos
+   TYPE    fuente del sistema de Apple (SF Pro) con Inter de respaldo; cifras tabulares en temporizadores
+   LAYOUT  portátil: barra lateral de 240 px + área amplia; tableta: carril de iconos; móvil: barra de pestañas inferior */
+
+@import "tailwindcss";
+@import "@fontsource-variable/inter/wght.css";
+
+/* ─── Tokens ─────────────────────────────────────────────────────────────── */
+
+:root {
+  color-scheme: light;
+
+  /* Acentos: cada uno define su versión clara (l) y oscura (d). */
+  --a-l: #4f6a8f;
+  --at-l: #44608a;
+  --a-d: #557096;
+  --at-d: #a9bedb;
+
+  --bg: #f7f7f5;
+  --bg-sunken: #efefeb;
+  --card: #ffffff;
+  --card-2: #f3f3f0;
+  --elevated: #ffffff;
+  --fg: #1c1d21;
+  --fg-2: #5a5c63;
+  --fg-3: #8b8d94;
+  --line: rgb(22 24 30 / 0.08);
+  --line-strong: rgb(22 24 30 / 0.14);
+  --hover: rgb(22 24 30 / 0.045);
+  --press: rgb(22 24 30 / 0.085);
+  --sidebar: rgb(234 234 230 / 0.74);
+  --menubar: rgb(244 244 241 / 0.72);
+  --island: #121318;
+  --island-fg: #f2f3f5;
+  --island-accent: var(--at-d);
+  --track: rgb(22 24 30 / 0.08);
+  --seg: #ffffff;
+
+  --accent: var(--a-l);
+  --accent-text: var(--at-l);
+  --accent-fg: #ffffff;
+  --accent-soft: color-mix(in oklab, var(--accent) 11%, transparent);
+
+  --danger: #a85d5a;
+  --danger-text: #9a4a47;
+  --danger-soft: rgb(168 93 90 / 0.11);
+
+  --sh-card: 0 1px 2px rgb(22 24 30 / 0.04), 0 0 0 1px var(--line);
+  --sh-pop: 0 22px 56px -14px rgb(22 24 30 / 0.3), 0 0 0 1px var(--line);
+  --sh-button: 0 1px 1px rgb(22 24 30 / 0.06), inset 0 0 0 1px var(--line-strong);
+
+  --tile-bg-s: 42%;
+  --tile-bg-l: 93%;
+  --tile-fg-s: 36%;
+  --tile-fg-l: 36%;
+
+  --wall-1: #e6e3dc;
+  --wall-2: #dfe5e1;
+  --breath-bg: radial-gradient(120% 90% at 50% 38%, #fbfbf9 0%, #eeefec 48%, #e3e5e1 100%);
+  --breath-halo: color-mix(in oklab, var(--accent) 55%, #ffffff);
+}
+
+:root[data-accent="sage"] {
+  --a-l: #557a66;
+  --at-l: #4a6f5b;
+  --a-d: #577c6b;
+  --at-d: #a7c9b5;
+}
+
+:root[data-accent="indigo"] {
+  --a-l: #5a5ca0;
+  --at-l: #4f5196;
+  --a-d: #6466a8;
+  --at-d: #b4b6ea;
+}
+
+/* Modo oscuro: por defecto en la app (data-theme="dark"), y también si el sistema lo pide sin tema fijado. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0f1115;
+    --bg-sunken: #0b0c10;
+    --card: #171a21;
+    --card-2: #1d2129;
+    --elevated: #1e222b;
+    --fg: #e8e9ed;
+    --fg-2: #a4a8b2;
+    --fg-3: #6f737d;
+    --line: rgb(255 255 255 / 0.08);
+    --line-strong: rgb(255 255 255 / 0.14);
+    --hover: rgb(255 255 255 / 0.05);
+    --press: rgb(255 255 255 / 0.09);
+    --sidebar: rgb(22 25 31 / 0.72);
+    --menubar: rgb(17 19 24 / 0.66);
+    --island: #000000;
+    --island-fg: #f2f3f5;
+    --track: rgb(255 255 255 / 0.08);
+    --seg: #3a3f4a;
+    --accent: var(--a-d);
+    --accent-text: var(--at-d);
+    --accent-soft: color-mix(in oklab, var(--accent) 22%, transparent);
+    --danger: #a35f5d;
+    --danger-text: #dba4a2;
+    --danger-soft: rgb(195 120 118 / 0.15);
+    --sh-card: inset 0 1px 0 rgb(255 255 255 / 0.025), 0 0 0 1px var(--line);
+    --sh-pop: 0 26px 64px -12px rgb(0 0 0 / 0.65), 0 0 0 1px rgb(255 255 255 / 0.09);
+    --sh-button: inset 0 1px 0 rgb(255 255 255 / 0.05), inset 0 0 0 1px var(--line-strong);
+    --tile-bg-s: 20%;
+    --tile-bg-l: 21%;
+    --tile-fg-s: 42%;
+    --tile-fg-l: 75%;
+    --wall-1: #141a24;
+    --wall-2: #121a17;
+    --breath-bg: radial-gradient(120% 90% at 50% 38%, #1a202b 0%, #101318 52%, #090a0d 100%);
+    --breath-halo: color-mix(in oklab, var(--accent) 70%, #ffffff);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f1115;
+  --bg-sunken: #0b0c10;
+  --card: #171a21;
+  --card-2: #1d2129;
+  --elevated: #1e222b;
+  --fg: #e8e9ed;
+  --fg-2: #a4a8b2;
+  --fg-3: #6f737d;
+  --line: rgb(255 255 255 / 0.08);
+  --line-strong: rgb(255 255 255 / 0.14);
+  --hover: rgb(255 255 255 / 0.05);
+  --press: rgb(255 255 255 / 0.09);
+  --sidebar: rgb(22 25 31 / 0.72);
+  --menubar: rgb(17 19 24 / 0.66);
+  --island: #000000;
+  --island-fg: #f2f3f5;
+  --track: rgb(255 255 255 / 0.08);
+  --seg: #3a3f4a;
+  --accent: var(--a-d);
+  --accent-text: var(--at-d);
+  --accent-soft: color-mix(in oklab, var(--accent) 22%, transparent);
+  --danger: #a35f5d;
+  --danger-text: #dba4a2;
+  --danger-soft: rgb(195 120 118 / 0.15);
+  --sh-card: inset 0 1px 0 rgb(255 255 255 / 0.025), 0 0 0 1px var(--line);
+  --sh-pop: 0 26px 64px -12px rgb(0 0 0 / 0.65), 0 0 0 1px rgb(255 255 255 / 0.09);
+  --sh-button: inset 0 1px 0 rgb(255 255 255 / 0.05), inset 0 0 0 1px var(--line-strong);
+  --tile-bg-s: 20%;
+  --tile-bg-l: 21%;
+  --tile-fg-s: 42%;
+  --tile-fg-l: 75%;
+  --wall-1: #141a24;
+  --wall-2: #121a17;
+  --breath-bg: radial-gradient(120% 90% at 50% 38%, #1a202b 0%, #101318 52%, #090a0d 100%);
+  --breath-halo: color-mix(in oklab, var(--accent) 70%, #ffffff);
+}
+
+@theme inline {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter Variable", "Inter", system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter Variable", "Inter", system-ui, "Segoe UI", Roboto, sans-serif;
+
+  --color-bg: var(--bg);
+  --color-bg-sunken: var(--bg-sunken);
+  --color-card: var(--card);
+  --color-card-2: var(--card-2);
+  --color-elevated: var(--elevated);
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-fg-3: var(--fg-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-hover: var(--hover);
+  --color-press: var(--press);
+  --color-track: var(--track);
+  --color-seg: var(--seg);
+  --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-danger-text: var(--danger-text);
+  --color-danger-soft: var(--danger-soft);
+  --color-island: var(--island);
+  --color-island-fg: var(--island-fg);
+  --color-island-accent: var(--island-accent);
+
+  --shadow-card: var(--sh-card);
+  --shadow-pop: var(--sh-pop);
+  --shadow-button: var(--sh-button);
+}
+
+/* ─── Base ───────────────────────────────────────────────────────────────── */
+
+@layer base {
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  * {
+    min-width: 0;
+  }
+
+  /* En macOS los controles usan la flecha, no la mano. */
+  button,
+  [role="button"],
+  [role="switch"],
+  [role="tab"],
+  [role="radio"],
+  [role="option"],
+  label,
+  select {
+    cursor: default;
+  }
+
+  a {
+    color: var(--accent-text);
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--accent) 30%, transparent);
+  }
+
+  :focus {
+    outline: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid color-mix(in oklab, var(--accent) 70%, transparent);
+    outline-offset: 2px;
+  }
+
+  input,
+  textarea,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+
+}
+
+@layer components {
+  /* Barras de desplazamiento finas, como las superpuestas de macOS. */
+  .scroll-area {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+  .scroll-area::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  .scroll-area::-webkit-scrollbar-thumb {
+    background: var(--line-strong);
+    border-radius: 999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+
+  /* Campos de texto. */
+  .field {
+    display: block;
+    height: 36px;
+    width: 100%;
+    border: 0;
+    border-radius: 8px;
+    background: var(--card);
+    padding: 0 12px;
+    font-size: 14px;
+    color: var(--fg);
+    box-shadow: var(--sh-button);
+    outline: none;
+    transition: box-shadow 0.15s ease;
+  }
+  .field::placeholder {
+    color: var(--fg-3);
+  }
+  .field:focus {
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 28%, transparent), inset 0 0 0 1px var(--accent);
+  }
+  textarea.field {
+    height: auto;
+    padding: 8px 12px;
+    resize: vertical;
+    line-height: 1.45;
+  }
+  select.field {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 32px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238b8d94' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5'/%3E%3Cpath d='m7 9 5-5 5 5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+  }
+  input[type="time"].field {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Regiones para arrastrar la ventana en Electron. */
+  .drag {
+    -webkit-app-region: drag;
+  }
+  .no-drag,
+  .drag button,
+  .drag input,
+  .drag a {
+    -webkit-app-region: no-drag;
+  }
+
+  /* Icono-monograma de cada web o app, con tono propio y poca saturación. */
+  .tile {
+    --h: 220;
+    --s: 1;
+    background: hsl(var(--h) calc(var(--tile-bg-s) * var(--s)) var(--tile-bg-l));
+    color: hsl(var(--h) calc(var(--tile-fg-s) * var(--s)) var(--tile-fg-l));
+  }
+
+  /* Fondo de «escritorio» que se ve a través de la barra lateral en la versión web. */
+  .wallpaper {
+    background:
+      radial-gradient(70% 60% at 0% 0%, color-mix(in oklab, var(--accent) 30%, var(--wall-1)) 0%, transparent 70%),
+      radial-gradient(60% 60% at 10% 100%, var(--wall-2) 0%, transparent 70%),
+      linear-gradient(180deg, var(--wall-1), var(--wall-2));
+  }
+
+  .glass {
+    background: var(--sidebar);
+    -webkit-backdrop-filter: blur(28px) saturate(160%);
+    backdrop-filter: blur(28px) saturate(160%);
+  }
+
+  .glass-menubar {
+    background: var(--menubar);
+    -webkit-backdrop-filter: blur(24px) saturate(170%);
+    backdrop-filter: blur(24px) saturate(170%);
+  }
+
+  .glass-pop {
+    background: color-mix(in oklab, var(--elevated) 86%, transparent);
+    -webkit-backdrop-filter: blur(30px) saturate(170%);
+    backdrop-filter: blur(30px) saturate(170%);
+  }
+
+  .breath-bg {
+    background: var(--breath-bg);
+  }
+
+  /* Dentro de Electron, la vibrancia nativa sustituye al fondo pintado. */
+  html[data-desktop] body {
+    background: transparent;
+  }
+  html[data-desktop] .wallpaper {
+    display: none;
+  }
+  html[data-desktop] .glass {
+    background: color-mix(in oklab, var(--sidebar) 45%, transparent);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  /* Deslizador con aspecto de macOS. */
+  .range {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 22px;
+    background: transparent;
+  }
+  .range::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 999px;
+    background: linear-gradient(
+      to right,
+      var(--accent) 0 var(--fill, 50%),
+      var(--track) var(--fill, 50%) 100%
+    );
+  }
+  .range::-moz-range-track {
+    height: 4px;
+    border-radius: 999px;
+    background: var(--track);
+  }
+  .range::-moz-range-progress {
+    height: 4px;
+    border-radius: 999px;
+    background: var(--accent);
+  }
+  .range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    margin-top: -7px;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.3), 0 0 0 0.5px rgb(0 0 0 / 0.12);
+  }
+  .range::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border: 0;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+  }
+
+  @keyframes soft-pulse {
+    0%,
+    100% {
+      outline-color: color-mix(in oklab, var(--accent) 45%, transparent);
+      outline-offset: 1px;
+    }
+    50% {
+      outline-color: color-mix(in oklab, var(--accent) 0%, transparent);
+      outline-offset: 5px;
+    }
+  }
+  .soft-pulse {
+    outline: 2px solid transparent;
+    animation: soft-pulse 2.8s ease-in-out infinite;
+  }
+
+  @keyframes live-dot {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.35;
+    }
+  }
+  .live-dot {
+    animation: live-dot 2s ease-in-out infinite;
+  }
+
+  /* En pantallas táctiles los objetivos crecen hasta 44 px. */
+  @media (pointer: coarse) {
+    .tap {
+      min-height: 44px;
+    }
+    input,
+    textarea,
+    select {
+      font-size: 16px;
+    }
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
