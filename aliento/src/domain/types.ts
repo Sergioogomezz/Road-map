@@ -11,13 +11,27 @@ export type Timestamp = number
 /** Día natural en hora local, «YYYY-MM-DD». */
 export type DayKey = string
 
-// ─── Distracciones ──────────────────────────────────────────────────────────
+// ─── Apps y webs ────────────────────────────────────────────────────────────
 
 export type TargetKind = 'web' | 'app'
 
-export type TargetCategory = 'social' | 'entertainment' | 'news' | 'messaging' | 'shopping' | 'other'
+/** Categorías como las del selector de apps de Tiempo de uso. */
+export type TargetCategory =
+  | 'social'
+  | 'games'
+  | 'entertainment'
+  | 'shopping'
+  | 'creativity'
+  | 'education'
+  | 'reading'
+  | 'productivity'
+  | 'health'
+  | 'utilities'
 
-/** Una web o app que distrae. Los respiros, bloqueos y rutinas apuntan a ellas. */
+/** Cómo cuenta el tiempo que pasas en una app (lo decides tú en Inicio). */
+export type Productivity = 'productive' | 'neutral' | 'unproductive'
+
+/** Una web o app del Mac. Respiros, bloqueos, rutinas y el uso apuntan a ella. */
 export interface DistractionTarget {
   id: ID
   kind: TargetKind
@@ -25,11 +39,20 @@ export interface DistractionTarget {
   /** Dominios (web) o bundle ids (app) que la identifican. */
   match: string[]
   category: TargetCategory
-  /** Tono (0–360) del icono-monograma; null = gris neutro. */
+  productivity: Productivity
+  /** Tono (0–360) de su icono; null = gris neutro. */
   hue: number | null
   monogram: string
-  /** Id del catálogo de sugerencias del que salió, si viene de ahí. */
+  /** Id del catálogo del que salió, si viene de ahí. */
   catalogId?: string
+}
+
+/** Tiempo pasado en una app o web (lo registra el rastreador del Mac; en la web, la simulación). */
+export interface UsageSession {
+  id: ID
+  targetId: ID
+  start: Timestamp
+  end: Timestamp
 }
 
 // ─── Respiros ───────────────────────────────────────────────────────────────
@@ -44,7 +67,7 @@ export interface BreathRule {
   pauseSeconds: PauseSeconds
   /** Frase reflexiva que se muestra durante la pausa. */
   phrase: string
-  /** Si decides entrar, cada cuántos minutos vuelve a aparecer un respiro (null = nunca). */
+  /** Si decides entrar, cada cuántos minutos vuelve a aparecer un respiro (null = solo al acabar). */
   reminderEveryMin: number | null
   createdAt: Timestamp
 }
@@ -60,16 +83,19 @@ export interface Allowance {
 
 // ─── Bloqueos ───────────────────────────────────────────────────────────────
 
-export type BlockGroupKey = 'social' | 'entertainment' | 'all' | 'custom'
-
 export type BlockStatus = 'active' | 'completed' | 'cancelled'
+
+/** Retos de desconexión total: un bloqueo estricto de 24 o 48 horas. */
+export type DetoxChallengeId = '24h' | '48h'
 
 export interface BlockSession {
   id: ID
-  /** En qué te vas a centrar (opcional). */
+  /** Nombre visible: la plantilla («Focus») o en qué te centras. */
   label: string
+  emoji: string
   targetIds: ID[]
-  group: BlockGroupKey
+  templateId?: ID
+  challenge?: DetoxChallengeId
   startedAt: Timestamp
   endsAt: Timestamp
   durationMin: number
@@ -79,18 +105,31 @@ export interface BlockSession {
   committed: boolean
 }
 
+/** Plantilla de bloqueo rápido (Focus, Estudiar, Gym…). */
+export interface QuickTemplate {
+  id: ID
+  name: string
+  emoji: string
+  targetIds: ID[]
+  durationMin: number
+}
+
 // ─── Rutinas ────────────────────────────────────────────────────────────────
 
 /** 0 = lunes … 6 = domingo (semana española). */
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6
 
+/** 'breath' = con respiros (puedes tomarte un descanso); 'block' = modo estricto. */
 export type InterventionMode = 'breath' | 'block'
 
-/** Bloqueo o respiro automático en una franja horaria recurrente. */
+/** Bloqueo automático en una franja horaria recurrente. */
 export interface Routine {
   id: ID
   name: string
+  emoji: string
   days: Weekday[]
+  /** Todo el día: la franja va de 00:00 a 00:00. */
+  allDay: boolean
   /** «HH:MM». Si `end` <= `start`, la franja termina al día siguiente. */
   start: string
   end: string
@@ -101,11 +140,11 @@ export interface Routine {
   createdAt: Timestamp
 }
 
-// ─── Reto de 21 días ────────────────────────────────────────────────────────
+// ─── Retos ──────────────────────────────────────────────────────────────────
 
 /**
- * El estado de cada día no se guarda: se deriva del registro de actividad,
- * así el reto nunca se desincroniza de lo que de verdad hiciste.
+ * Reto de hábito (7, 21 o 30 días). El estado de cada día no se guarda: se
+ * deriva del registro de actividad, así nunca se desincroniza.
  */
 export interface ChallengeProgress {
   /** Día 1 del reto. */
@@ -145,12 +184,12 @@ export interface ActivityLog {
 // ─── Preferencias y perfil ──────────────────────────────────────────────────
 
 export type ThemePref = 'dark' | 'light' | 'system'
-export type AccentName = 'slate' | 'sage' | 'indigo'
+export type AccentName = 'mint' | 'slate' | 'indigo'
 
 export interface Preferences {
   theme: ThemePref
   accent: AccentName
-  /** Interruptor general de los respiros. */
+  /** Interruptor general de los respiros por app. */
   breathsEnabled: boolean
   /** Dificulta saltarse un bloqueo: enfriamiento + frase de confirmación. */
   commitmentMode: boolean
@@ -160,8 +199,8 @@ export interface Preferences {
   minutesPerAvoided: number
   /** Mostrar la cuenta atrás junto al icono de la barra de menú. */
   menuBarCountdown: boolean
-  /** Último bloqueo lanzado, para repetirlo en un clic. */
-  lastBlock: { durationMin: number; group: BlockGroupKey; customTargetIds: ID[] }
+  /** Último bloqueo rápido, para repetirlo en un clic. */
+  lastBlock: { templateId: ID | null; durationMin: number }
 }
 
 export interface Profile {
@@ -172,9 +211,11 @@ export interface Profile {
 /** Todo lo que se guarda en disco. */
 export interface PersistedState {
   targets: DistractionTarget[]
+  usage: UsageSession[]
   breathRules: BreathRule[]
   allowances: Allowance[]
   sessions: BlockSession[]
+  templates: QuickTemplate[]
   routines: Routine[]
   challenge: ChallengeProgress
   logs: ActivityLog[]

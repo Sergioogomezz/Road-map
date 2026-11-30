@@ -190,31 +190,31 @@ function BreathOverlay({ overlay }: { overlay: BreathOverlayState }) {
               strokeLinecap="round"
               strokeDasharray={ring}
               style={{ strokeDashoffset: stage === 'breathing' ? dashOffset : 0 }}
-              className="stroke-accent-text opacity-70"
+              className="stroke-good opacity-80"
             />
           </svg>
           <motion.div
             aria-hidden
             className="absolute inset-[6%] rounded-full"
-            style={{ background: 'radial-gradient(circle, color-mix(in oklab, var(--accent) 34%, transparent) 0%, transparent 68%)' }}
+            style={{ background: 'radial-gradient(circle, color-mix(in oklab, var(--good) 30%, transparent) 0%, transparent 68%)' }}
             animate={glowAnimate}
             transition={haloTransition}
           />
           <motion.div
             aria-hidden
-            className="absolute inset-[14%] rounded-full shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--accent)_45%,transparent)]"
-            style={{ background: 'color-mix(in oklab, var(--accent) 14%, transparent)' }}
+            className="absolute inset-[14%] rounded-full shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--good)_40%,transparent)]"
+            style={{ background: 'color-mix(in oklab, var(--good) 10%, transparent)' }}
             animate={haloAnimate}
             transition={haloTransition}
           />
           <motion.div
             aria-hidden
-            className="absolute inset-[32%] rounded-full shadow-[0_10px_40px_-8px_color-mix(in_oklab,var(--accent)_70%,transparent)]"
-            style={{ background: 'radial-gradient(circle at 36% 30%, var(--breath-halo), var(--accent) 72%)' }}
+            className="absolute inset-[32%] rounded-full shadow-[0_10px_40px_-8px_color-mix(in_oklab,var(--good)_70%,transparent)]"
+            style={{ background: 'radial-gradient(circle at 36% 30%, #e3fbe9, var(--good) 72%)' }}
             animate={haloAnimate}
             transition={haloTransition}
           />
-          <div className="relative grid place-items-center text-accent-fg">
+          <div className="relative grid place-items-center text-[#0b0b0c]">
             <AnimatePresence mode="wait" initial={false}>
               {breathing ? (
                 <motion.span
@@ -242,14 +242,14 @@ function BreathOverlay({ overlay }: { overlay: BreathOverlayState }) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.35 }}
-              className="text-[15px] font-medium text-accent-text"
+              className="text-[16px] font-semibold text-good"
             >
               {breathing ? PHASE_LABEL[pattern[phaseIdx]?.phase ?? 'in'] : stage === 'done' ? 'Bien elegido' : 'Ahora decides tú'}
             </motion.p>
           </AnimatePresence>
         </div>
 
-        <p className="mt-4 max-w-[30ch] font-display text-[clamp(21px,3.4vw,27px)] font-medium leading-[1.25] tracking-[-0.015em] text-fg text-balance">
+        <p className="mt-4 max-w-[28ch] font-display text-[clamp(23px,3.6vw,30px)] font-bold leading-[1.2] tracking-[-0.015em] text-fg text-balance">
           «{overlay.breath.phrase}»
         </p>
 
@@ -270,7 +270,7 @@ function BreathOverlay({ overlay }: { overlay: BreathOverlayState }) {
                 transition={{ type: 'spring', stiffness: 300, damping: 30 }}
                 className="flex w-full flex-col items-center gap-3"
               >
-                <Button ref={primary} variant="primary" size="xl" className="w-full max-w-[320px]" onClick={finishReturn}>
+                <Button ref={primary} variant="cta" size="xl" className="w-full max-w-[360px]" onClick={finishReturn}>
                   {primaryLabel}
                 </Button>
                 <button
@@ -279,7 +279,7 @@ function BreathOverlay({ overlay }: { overlay: BreathOverlayState }) {
                     if (context === 'reminder') finishEnter(minutes)
                     else setStage('enter')
                   }}
-                  className="rounded-md px-2 py-1 text-[13px] text-fg-3 underline-offset-4 transition hover:text-fg-2 hover:underline"
+                  className="rounded-full px-3 py-1.5 text-[15px] text-fg-2 underline-offset-4 transition hover:text-fg hover:underline"
                 >
                   {secondaryLabel}
                 </button>
@@ -293,7 +293,7 @@ function BreathOverlay({ overlay }: { overlay: BreathOverlayState }) {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
                 transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-                className="w-full max-w-[420px] rounded-[16px] bg-card p-4 text-left shadow-card"
+                className="surface w-full max-w-[440px] rounded-[26px] p-5 text-left"
               >
                 <p className="text-[13px] font-medium text-fg">¿Cuánto tiempo?</p>
                 <Segmented

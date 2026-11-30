@@ -1,12 +1,16 @@
 import { useSyncExternalStore } from 'react'
 
-export type Route = 'inicio' | 'respiros' | 'bloqueos' | 'rutinas' | 'reto' | 'perfil' | 'menubar'
+export type Route = 'inicio' | 'rutina' | 'programadas' | 'reto' | 'perfil' | 'ajustes' | 'respiros' | 'menubar'
 
-const ROUTES: Route[] = ['inicio', 'respiros', 'bloqueos', 'rutinas', 'reto', 'perfil', 'menubar']
+const ROUTES: Route[] = ['inicio', 'rutina', 'programadas', 'reto', 'perfil', 'ajustes', 'respiros', 'menubar']
+
+/** Rutas antiguas (versión con barra lateral) que siguen funcionando. */
+const ALIASES: Record<string, Route> = { rutinas: 'rutina', bloqueos: 'rutina' }
 
 /** «#respiros» (o «#/respiros») → 'respiros'. Cualquier otra cosa lleva a inicio. */
 function parse(hash: string): Route {
-  const name = hash.replace(/^#\/?/, '').split(/[/?]/)[0] as Route
+  const raw = hash.replace(/^#\/?/, '').split(/[/?]/)[0]
+  const name = (ALIASES[raw] ?? raw) as Route
   return ROUTES.includes(name) ? name : 'inicio'
 }
 

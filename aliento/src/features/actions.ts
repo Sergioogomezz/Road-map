@@ -4,18 +4,19 @@
  * modo compromiso. Son funciones normales: las usan la interfaz, el lanzador
  * ⌘K, el menú nativo y, en Electron, la interceptación real.
  */
-import { DEFAULT_PHRASE } from '../domain/catalog'
+import { CHALLENGES, DEFAULT_PHRASE } from '../domain/catalog'
 import {
   attemptsOnDay,
   dayMeetsGoal,
+  distractingTargets,
   getActiveSession,
+  isRoutineActive,
   resolveIntervention,
   statsFromLogs,
   summarizeChallenge,
   groupLogsByDay,
-  targetsForGroup,
 } from '../domain/logic'
-import type { Allowance, BlockGroupKey, ID, ResolvedBreath } from '../domain/types'
+import type { Allowance, DetoxChallengeId, ID, ResolvedBreath } from '../domain/types'
 import { getApp } from '../store/app'
 import { getUI, type Overlay } from '../store/ui'
 import { dayKey, formatClock, formatCountdown, formatDuration, MINUTE } from '../lib/time'
@@ -174,13 +175,16 @@ export function chooseEnter(o: BreathOverlay, minutes: number, reason: string | 
 // ─── Bloqueos ───────────────────────────────────────────────────────────────
 
 export interface QuickBlockOptions {
-  durationMin: number
-  group: BlockGroupKey
-  customIds?: ID[]
+  templateId?: ID | null
+  durationMin?: number
+  targetIds?: ID[]
   label?: string
+  emoji?: string
+  challenge?: DetoxChallengeId
 }
 
-export function quickBlock({ durationMin, group, customIds, label }: QuickBlockOptions) {
+/** Empieza un bloqueo: de una plantilla (Focus, Estudiar…) o con lo que se indique. */
+export function quickBlock(opts: QuickBlockOptions = {}) {
   const app = getApp()
   const ui = getUI()
   const now = Date.now()
@@ -188,25 +192,40 @@ export function quickBlock({ durationMin, group, customIds, label }: QuickBlockO
   if (active) {
     ui.toast({
       tone: 'warning',
-      title: 'Ya tienes un bloqueo en curso',
+      title: 'Ya tienes un bloqueo en marcha',
       body: `Termina a las ${formatClock(active.endsAt)}. Puedes ampliarlo desde el bloqueo activo.`,
     })
     return null
   }
-  const targets = targetsForGroup(app.targets, group, customIds ?? app.prefs.lastBlock.customTargetIds)
-  if (targets.length === 0) {
-    ui.toast({ tone: 'warning', title: 'Elige al menos una web o app', body: 'Sin nada que apartar, no hay bloqueo que empezar.' })
+  const tpl = opts.templateId ? app.templates.find((t) => t.id === opts.templateId) : undefined
+  const targetIds = opts.targetIds ?? tpl?.targetIds ?? distractingTargets(app.targets).map((t) => t.id)
+  if (targetIds.length === 0) {
+    ui.toast({ tone: 'warning', title: 'Elige al menos una app', body: 'Sin nada que apartar, no hay bloqueo que empezar.' })
     return null
   }
-  const session = app.startBlock({ durationMin, targetIds: targets.map((t) => t.id), group, label })
+  const session = app.startBlock({
+    durationMin: opts.durationMin ?? tpl?.durationMin ?? 45,
+    targetIds,
+    label: opts.label ?? tpl?.name ?? 'Foco',
+    emoji: opts.emoji ?? tpl?.emoji ?? '🎯',
+    templateId: tpl?.id,
+    challenge: opts.challenge,
+  })
   if (session) {
     ui.toast({
       tone: 'focus',
-      title: 'Bloqueo en marcha',
-      body: `${targets.length === 1 ? targets[0].name : `${targets.length} webs y apps`} en pausa hasta las ${formatClock(session.endsAt)}.`,
+      title: `${session.emoji} ${session.label} en marcha`,
+      body: `${targetIds.length === 1 ? '1 app' : `${targetIds.length} apps`} en pausa hasta las ${formatClock(session.endsAt)}.`,
     })
   }
   return session
+}
+
+/** Reto de desconexión de 24 o 48 horas: un bloqueo estricto de todo lo improductivo. */
+export function startDetoxChallenge(id: DetoxChallengeId) {
+  const def = CHALLENGES.find((c) => c.id === id)
+  if (!def || def.kind !== 'detox') return null
+  return quickBlock({ durationMin: def.hours * 60, label: `Reto ${def.label}`, emoji: '🏆', challenge: id })
 }
 
 export function extendActiveBlock(minutes: number) {
@@ -242,14 +261,17 @@ export function requestToggleRoutine(id: ID, enabled: boolean) {
   const app = getApp()
   const routine = app.routines.find((r) => r.id === id)
   if (!routine) return
-  if (enabled || !app.prefs.commitmentMode) {
+  const strictNow = routine.mode === 'block' && isRoutineActive(routine, Date.now())
+  if (enabled || (!app.prefs.commitmentMode && !strictNow)) {
     app.setRoutineEnabled(id, enabled)
     return
   }
   getUI().askConfirm({
     variant: 'commitment',
     title: `¿Desactivar «${routine.name}»?`,
-    body: 'Tienes el modo compromiso activado. Si después de la pausa sigues queriendo, escribe la frase.',
+    body: strictNow
+      ? 'Es una rutina en modo estricto y está activa ahora. Si después de la pausa sigues queriendo, escribe la frase.'
+      : 'Tienes el modo compromiso activado. Si después de la pausa sigues queriendo, escribe la frase.',
     confirmLabel: 'Desactivar rutina',
     cancelLabel: 'Mantenerla',
     onConfirm: () => getApp().setRoutineEnabled(id, false),
@@ -260,8 +282,9 @@ export function requestDeleteRoutine(id: ID) {
   const app = getApp()
   const routine = app.routines.find((r) => r.id === id)
   if (!routine) return
+  const strictNow = routine.enabled && routine.mode === 'block' && isRoutineActive(routine, Date.now())
   getUI().askConfirm({
-    variant: app.prefs.commitmentMode && routine.enabled ? 'commitment' : 'simple',
+    variant: (app.prefs.commitmentMode && routine.enabled) || strictNow ? 'commitment' : 'simple',
     title: `¿Eliminar «${routine.name}»?`,
     body: 'La rutina desaparecerá de tu horario. Puedes volver a crearla cuando quieras.',
     confirmLabel: 'Eliminar rutina',

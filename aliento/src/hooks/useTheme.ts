@@ -17,7 +17,7 @@ export function useThemeSync() {
     const apply = () => {
       const resolved = resolve(theme)
       root.setAttribute('data-theme', resolved)
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolved === 'dark' ? '#0F1115' : '#F7F7F5')
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolved === 'dark' ? '#0B0B0C' : '#F2F2F7')
     }
     apply()
     if (theme !== 'system') return

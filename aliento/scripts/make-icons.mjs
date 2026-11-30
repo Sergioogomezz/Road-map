@@ -89,14 +89,14 @@ for (const [size, name] of [
   writeFileSync(`electron/assets/${name}`, png(size, rgba))
 }
 
-// Icono de la app: cuadrado redondeado de macOS (824 px en un lienzo de 1024) en carbón, con el halo.
+// Icono de la app: cuadrado redondeado de macOS (824 px en un lienzo de 1024) en negro, con el halo verde.
 const S = 1024
 const inset = 100 / S
 const radius = 185 / S
-const bgTop = hex('#1E222B')
-const bgBottom = hex('#0F1115')
-const slate = hex('#557096')
-const light = hex('#A9BEDB')
+const bgTop = hex('#222225')
+const bgBottom = hex('#0B0B0C')
+const slate = hex('#4FB86C')
+const light = hex('#C9F5D6')
 const appIcon = render(
   S,
   (x, y) => {

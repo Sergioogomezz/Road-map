@@ -3,6 +3,7 @@ import type { ChallengeDayStatus } from '../../domain/logic'
 import { formatDuration } from '../../lib/time'
 
 export interface ShareCardData {
+  lengthDays: number
   dayNumber: number
   completed: number
   streak: number
@@ -17,11 +18,11 @@ export interface ShareCardData {
 export const CARD_W = 1080
 export const CARD_H = 1350
 
-const FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter Variable", Inter, system-ui, "Segoe UI", Roboto, sans-serif'
+const FONT = '"Figtree Variable", Figtree, -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, "Segoe UI", Roboto, sans-serif'
 
 const PALETTE = {
-  dark: { bg: '#0F1115', card: '#171A21', fg: '#E8E9ED', fg2: '#A4A8B2', fg3: '#6F737D', line: 'rgba(255,255,255,0.08)', empty: 'rgba(255,255,255,0.06)' },
-  light: { bg: '#F7F7F5', card: '#FFFFFF', fg: '#1C1D21', fg2: '#5A5C63', fg3: '#8B8D94', line: 'rgba(22,24,30,0.08)', empty: 'rgba(22,24,30,0.06)' },
+  dark: { bg: '#0B0B0C', card: '#1B1B1D', fg: '#FFFFFF', fg2: '#A1A1A6', fg3: '#6E6E73', line: 'rgba(255,255,255,0.08)', empty: 'rgba(255,255,255,0.07)', check: '#0B0B0C' },
+  light: { bg: '#F2F2F7', card: '#FFFFFF', fg: '#0B0B0C', fg2: '#6C6C70', fg3: '#8E8E93', line: 'rgba(0,0,0,0.08)', empty: 'rgba(0,0,0,0.06)', check: '#FFFFFF' },
 }
 
 /** Lee el acento actual (pizarra, salvia o índigo) en su versión clara u oscura. */
@@ -29,8 +30,8 @@ function readAccent(theme: 'dark' | 'light') {
   const css = getComputedStyle(document.documentElement)
   const pick = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback
   return theme === 'dark'
-    ? { fill: pick('--a-d', '#557096'), text: pick('--at-d', '#A9BEDB') }
-    : { fill: pick('--a-l', '#4F6A8F'), text: pick('--at-l', '#44608A') }
+    ? { fill: pick('--a-d', '#74D98D'), text: pick('--at-d', '#8FE3A5') }
+    : { fill: pick('--a-l', '#2FB459'), text: pick('--at-l', '#23974A') }
 }
 
 function withAlpha(hex: string, alpha: number): string {
@@ -85,36 +86,39 @@ export function drawShareCard(canvas: HTMLCanvasElement, d: ShareCardData) {
   ctx.fillStyle = p.fg
   ctx.font = `600 38px ${FONT}`
   ctx.textBaseline = 'middle'
-  ctx.fillText(APP_NAME, M + 66, 120)
+  ctx.fillText(APP_NAME.toLowerCase(), M + 66, 120)
 
   // Titular
   ctx.textBaseline = 'alphabetic'
   ctx.fillStyle = p.fg2
   ctx.font = `500 38px ${FONT}`
-  ctx.fillText('Reto 21 días', M, 278)
+  ctx.fillText(`Reto ${d.lengthDays} días`, M, 278)
   ctx.fillStyle = p.fg
   ctx.font = `700 118px ${FONT}`
-  const day = Math.min(21, Math.max(1, d.dayNumber))
-  ctx.fillText(d.dayNumber > 21 ? `${d.completed} de 21` : `Día ${day} de 21`, M - 4, 400)
+  const day = Math.min(d.lengthDays, Math.max(1, d.dayNumber))
+  ctx.fillText(d.dayNumber > d.lengthDays ? `${d.completed} de ${d.lengthDays}` : `Día ${day} de ${d.lengthDays}`, M - 4, 400)
   ctx.fillStyle = p.fg2
   ctx.font = `400 36px ${FONT}`
   const streakLine =
     d.streak > 1 ? `${d.streak} días seguidos usando mi Mac con intención.` : 'Usando mi Mac con intención, día a día.'
   ctx.fillText(streakLine, M, 466)
 
-  // Cuadrícula de 21 días
+  // Cuadrícula de días (7 por fila); si hay más de tres filas, las casillas encogen.
   const cols = 7
   const gap = 20
-  const cell = (CARD_W - M * 2 - gap * (cols - 1)) / cols
-  const top = 548
+  const rows = Math.max(1, Math.ceil(d.statuses.length / cols))
+  const gridH = 3 * ((CARD_W - M * 2 - gap * (cols - 1)) / cols) + 2 * gap
+  const cell = Math.min((CARD_W - M * 2 - gap * (cols - 1)) / cols, (gridH - gap * (rows - 1)) / rows)
+  const left = (CARD_W - (cols * cell + (cols - 1) * gap)) / 2
+  const top = 548 + (gridH - (rows * cell + (rows - 1) * gap)) / 2
   d.statuses.forEach((status, i) => {
-    const x = M + (i % cols) * (cell + gap)
+    const x = left + (i % cols) * (cell + gap)
     const y = top + Math.floor(i / cols) * (cell + gap)
     roundRect(ctx, x, y, cell, cell, 22)
     if (status === 'done') {
       ctx.fillStyle = accent.fill
       ctx.fill()
-      ctx.strokeStyle = '#FFFFFF'
+      ctx.strokeStyle = p.check
       ctx.lineWidth = 7
       ctx.lineCap = 'round'
       ctx.lineJoin = 'round'
@@ -151,7 +155,7 @@ export function drawShareCard(canvas: HTMLCanvasElement, d: ShareCardData) {
   })
 
   // Cifras
-  const statsTop = top + 3 * cell + 2 * gap + 96
+  const statsTop = 548 + gridH + 96
   const stats = [
     { value: formatDuration(d.recoveredMin), label: 'tiempo recuperado' },
     { value: String(d.returned), label: 'respiros superados' },
@@ -179,7 +183,7 @@ export function drawShareCard(canvas: HTMLCanvasElement, d: ShareCardData) {
   ctx.fillRect(M, footY - 58, CARD_W - M * 2, 2)
   ctx.fillStyle = p.fg2
   ctx.font = `500 30px ${FONT}`
-  ctx.fillText('Usa tu Mac con intención.', M, footY)
+  ctx.fillText('aliento · Usa tu Mac con intención.', M, footY)
   const date = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }).format(d.date)
   ctx.textAlign = 'right'
   ctx.fillStyle = p.fg3

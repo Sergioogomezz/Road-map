@@ -125,6 +125,21 @@ export function formatDuration(min: number): string {
   return m === 0 ? `${h} h` : `${h} h ${m} min`
 }
 
+/** Formato compacto del panel: «1h 28min», «2h», «26 min». */
+export function formatHm(min: number): string {
+  const total = Math.max(0, Math.round(min))
+  const h = Math.floor(total / 60)
+  const m = total % 60
+  if (h === 0) return `${m} min`
+  return m === 0 ? `${h}h` : `${h}h ${m}min`
+}
+
+/** «30/11/26». */
+export function formatDdMmYy(d: Date | Timestamp | DayKey): string {
+  const date = typeof d === 'string' ? parseDayKey(d) : new Date(d)
+  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${String(date.getFullYear()).slice(-2)}`
+}
+
 /** «Ahora mismo», «Hace 12 min», «Hace 2 h», «Ayer, 17:30», «23 nov, 10:15». */
 export function formatRelative(ts: Timestamp, now: Timestamp): string {
   const diff = now - ts

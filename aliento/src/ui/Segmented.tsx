@@ -18,7 +18,7 @@ interface SegmentedProps<T extends string | number> {
   className?: string
 }
 
-/** Control segmentado de macOS, con el segmento activo deslizándose. */
+/** Selector en cápsula: el segmento activo se desliza. */
 export function Segmented<T extends string | number>({
   options,
   value,
@@ -43,7 +43,7 @@ export function Segmented<T extends string | number>({
       role="radiogroup"
       aria-label={ariaLabel}
       onKeyDown={onKeyDown}
-      className={cn('inline-flex rounded-[9px] bg-hover p-[2px]', full && 'flex w-full', className)}
+      className={cn('inline-flex rounded-full bg-field p-1', full && 'flex w-full', className)}
     >
       {options.map((o) => {
         const active = o.value === value
@@ -57,8 +57,8 @@ export function Segmented<T extends string | number>({
             title={o.title}
             onClick={() => onChange(o.value)}
             className={cn(
-              'tap relative flex-1 select-none whitespace-nowrap rounded-[7px] font-medium transition-colors duration-150',
-              size === 'sm' ? 'h-6 px-2.5 text-[12px]' : 'h-7 px-3 text-[13px]',
+              'tap relative flex-1 select-none whitespace-nowrap rounded-full font-semibold transition-colors duration-150',
+              size === 'sm' ? 'h-8 px-3 text-[13px]' : 'h-9 px-4 text-[14px]',
               active ? 'text-fg' : 'text-fg-2 hover:text-fg',
             )}
           >
@@ -66,7 +66,7 @@ export function Segmented<T extends string | number>({
               <motion.span
                 layoutId={`seg-${id}`}
                 aria-hidden
-                className="absolute inset-0 rounded-[7px] bg-seg shadow-[0_1px_2px_rgb(0_0_0/0.14),0_0_0_0.5px_var(--line-strong)]"
+                className="absolute inset-0 rounded-full bg-seg shadow-[0_2px_6px_rgb(0_0_0/0.18)]"
                 transition={{ type: 'spring', stiffness: 520, damping: 40 }}
               />
             )}

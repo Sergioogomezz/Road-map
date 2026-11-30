@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
+  abbreviateDays,
+  bestDetoxRecord,
   describeDays,
   groupLogsByDay,
+  hourlyUsage,
+  longestDetox,
+  timeWithoutDistractions,
+  usageBreakdown,
+  usageByTarget,
   isRoutineActive,
   matchTarget,
   nextRoutineStart,
@@ -22,6 +29,8 @@ const at = (day: number, h: number, m = 0) => new Date(2026, 10, day, h, m).getT
 const routine = (over: Partial<Routine>): Routine => ({
   id: 'r',
   name: 'Rutina',
+  emoji: '📒',
+  allDay: false,
   days: [0],
   start: '09:00',
   end: '13:00',
@@ -84,6 +93,19 @@ describe('rutinas', () => {
     expect(nextRoutineStart([r], at(30, 18))?.at).toBe(new Date(2026, 11, 1, 16, 0).getTime())
   })
 
+  it('trata «todo el día» como 24 horas', () => {
+    const r = routine({ allDay: true, start: '00:00', end: '00:00', days: [0] })
+    expect(isRoutineActive(r, at(30, 0, 5))).toBe(true)
+    expect(isRoutineActive(r, at(30, 23, 55))).toBe(true)
+    expect(isRoutineActive(r, new Date(2026, 11, 1, 10).getTime())).toBe(false)
+    expect(routineSegmentsForDay(r, '2026-11-30')).toEqual([{ from: 0, to: 1440 }])
+  })
+
+  it('abrevia los días como en la tarjeta de rutina', () => {
+    expect(abbreviateDays([0, 1, 2, 3])).toBe('Lu, Ma, Mi, Ju')
+    expect(abbreviateDays([0, 1, 2, 3, 4, 5, 6])).toBe('Todos los días')
+  })
+
   it('describe los días en castellano', () => {
     expect(describeDays([0, 1, 2, 3, 4])).toBe('Entre semana')
     expect(describeDays([5, 6])).toBe('Fines de semana')
@@ -104,9 +126,9 @@ describe('intervenciones', () => {
   }
   const session: BlockSession = {
     id: 's',
-    label: '',
+    label: 'Focus',
+    emoji: '📈',
     targetIds: ['t-x'],
-    group: 'social',
     startedAt: at(30, 9),
     endsAt: at(30, 10),
     durationMin: 60,
@@ -179,6 +201,42 @@ describe('reto de 21 días', () => {
   })
 })
 
+describe('uso de apps', () => {
+  const targets = new Map([
+    ['p', { id: 'p', kind: 'app', name: 'Code', match: [], category: 'productivity', productivity: 'productive', hue: 1, monogram: 'C' }],
+    ['u', { id: 'u', kind: 'web', name: 'YT', match: [], category: 'entertainment', productivity: 'unproductive', hue: 1, monogram: 'Y' }],
+    ['n', { id: 'n', kind: 'app', name: 'WA', match: [], category: 'social', productivity: 'neutral', hue: 1, monogram: 'W' }],
+  ] as const)
+  const map = new Map([...targets].map(([k, v]) => [k, { ...v, match: [] as string[] }]))
+  const usage = [
+    { id: '1', targetId: 'p', start: at(30, 9), end: at(30, 11) },
+    { id: '2', targetId: 'u', start: at(30, 11), end: at(30, 11, 30) },
+    { id: '3', targetId: 'n', start: at(30, 11, 30), end: at(30, 11, 40) },
+    { id: '4', targetId: 'p', start: at(30, 11, 40), end: at(30, 13) },
+  ]
+
+  it('reparte el tiempo por productividad', () => {
+    const b = usageBreakdown(usage, map, '2026-11-30', at(30, 18))
+    expect(b).toEqual({ productive: 200, neutral: 10, unproductive: 30, total: 240 })
+    expect(usageByTarget(usage, '2026-11-30', at(30, 18))[0]).toEqual({ targetId: 'p', minutes: 200 })
+  })
+
+  it('corta lo que aún no ha pasado', () => {
+    const b = usageBreakdown(usage, map, '2026-11-30', at(30, 10))
+    expect(b.total).toBe(60)
+  })
+
+  it('agrupa por horas y encuentra el mejor detox', () => {
+    const h = hourlyUsage(usage, map, '2026-11-30', at(30, 18))
+    expect(h[11]).toMatchObject({ productive: 20, neutral: 10, unproductive: 30 })
+    // De 11:30 a las 18:00 (hoy, hasta ahora) no hay nada improductivo.
+    expect(longestDetox(usage, map, '2026-11-30', at(30, 18))).toBe(390)
+    expect(bestDetoxRecord(usage, map, at(30, 18), 3)?.minutes).toBe(390)
+    const free = timeWithoutDistractions(usageBreakdown(usage, map, '2026-11-30', at(30, 18)), '2026-11-30', at(30, 18))
+    expect(free.minutes).toBe(18 * 60 - 30)
+  })
+})
+
 describe('datos de ejemplo', () => {
   it('dejan el reto en el día 13 con 12 días seguidos y nada en el futuro', () => {
     const now = at(30, 18)
@@ -192,6 +250,19 @@ describe('datos de ejemplo', () => {
     expect(seed.logs.every((l) => l.at <= now)).toBe(true)
     expect(seed.sessions.every((x) => x.status !== 'active')).toBe(true)
     expect(dayKey(seed.logs[0].at) >= addDays(dayKey(now), -27)).toBe(true)
+  })
+
+  it('el uso de apps no se solapa ni llega al futuro, y hay de todo un poco', () => {
+    const now = at(30, 18)
+    const seed = createSeedState(now)
+    const sorted = [...seed.usage].sort((a, b) => a.start - b.start)
+    for (let i = 1; i < sorted.length; i++) expect(sorted[i].start).toBeGreaterThanOrEqual(sorted[i - 1].end)
+    expect(seed.usage.every((u) => u.end <= now)).toBe(true)
+    const map = new Map(seed.targets.map((t) => [t.id, t]))
+    const b = usageBreakdown(seed.usage, map, '2026-11-30', now)
+    expect(b.productive).toBeGreaterThan(b.unproductive)
+    expect(b.unproductive).toBeGreaterThan(0)
+    expect(seed.templates.map((t) => t.name)).toEqual(['Focus', 'Estudiar', 'Gym'])
   })
 
   it('son estables para la misma fecha', () => {

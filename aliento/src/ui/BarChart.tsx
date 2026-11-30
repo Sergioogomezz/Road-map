@@ -35,7 +35,7 @@ export function BarChart({ data, height = 150, caption, formatTick, step }: BarC
   return (
     <figure className="m-0">
       <div className="flex gap-2">
-        <div className="relative w-9 shrink-0 text-right text-[11.5px] tabular-nums text-fg-3" style={{ height }} aria-hidden>
+        <div className="relative w-9 shrink-0 text-right text-[12px] tabular-nums text-fg-3" style={{ height }} aria-hidden>
           <span className="absolute right-0 top-0 -translate-y-1/2">{formatTick(top)}</span>
           <span className="absolute right-0 top-1/2 -translate-y-1/2">{formatTick(top / 2)}</span>
           <span className="absolute bottom-0 right-0 translate-y-1/2">0</span>
@@ -63,8 +63,8 @@ export function BarChart({ data, height = 150, caption, formatTick, step }: BarC
                 >
                   <div
                     className={cn(
-                      'w-full max-w-[24px] rounded-t-[4px] transition-[height,opacity,filter] duration-500 ease-out',
-                      d.highlight ? 'bg-accent' : 'bg-accent/55',
+                      'w-full max-w-[22px] rounded-t-[6px] transition-[height,opacity,filter] duration-500 ease-out',
+                      d.highlight ? 'bg-good' : 'bg-good/50',
                       active && 'brightness-110',
                     )}
                     style={{ height: `${Math.max(pct, d.value > 0 ? 2 : 0)}%` }}
@@ -79,7 +79,7 @@ export function BarChart({ data, height = 150, caption, formatTick, step }: BarC
                   )}
                   {active && (
                     <span
-                      className="pointer-events-none absolute left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-[8px] bg-elevated px-2.5 py-1.5 text-left shadow-pop"
+                      className="pointer-events-none absolute left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-[12px] bg-elevated px-3 py-2 text-left shadow-pop"
                       style={{ bottom: `calc(${pct}% + 8px)` }}
                     >
                       <span className="block text-[13px] font-semibold tabular-nums text-fg">{d.display}</span>
@@ -94,7 +94,7 @@ export function BarChart({ data, height = 150, caption, formatTick, step }: BarC
       </div>
       <div className="ml-11 mt-2 flex gap-0.5" aria-hidden>
         {data.map((d) => (
-          <span key={d.key} className={cn('flex-1 text-center text-[12px]', d.highlight ? 'font-semibold text-fg' : 'text-fg-3')}>
+          <span key={d.key} className={cn('flex-1 text-center text-[13px]', d.highlight ? 'font-bold text-fg' : 'text-fg-3')}>
             {d.label}
           </span>
         ))}

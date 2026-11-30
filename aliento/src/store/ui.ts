@@ -36,6 +36,10 @@ interface UIState {
   share: boolean
   /** null = cerrado; { id: null } = nueva rutina. */
   routineEditor: { id: ID | null } | null
+  /** Plantilla de bloqueo rápido en edición ({ id: null } = nueva). */
+  templateEditor: { id: ID | null } | null
+  /** Reto a punto de empezar (hoja de confirmación). */
+  challengeSheet: string | null
   confirm: ConfirmRequest | null
   toasts: Toast[]
   showOverlay(o: Overlay extends infer T ? (T extends { key: string } ? Omit<T, 'key'> : never) : never): void
@@ -45,6 +49,8 @@ interface UIState {
   setMenubar(open: boolean): void
   setShare(open: boolean): void
   setRoutineEditor(v: { id: ID | null } | null): void
+  setTemplateEditor(v: { id: ID | null } | null): void
+  setChallengeSheet(id: string | null): void
   askConfirm(req: ConfirmRequest): void
   closeConfirm(): void
   toast(t: Omit<Toast, 'id' | 'tone'> & { tone?: ToastTone }): void
@@ -58,6 +64,8 @@ export const useUI = create<UIState>()((set) => ({
   menubar: false,
   share: false,
   routineEditor: null,
+  templateEditor: null,
+  challengeSheet: null,
   confirm: null,
   toasts: [],
   showOverlay: (o) => set({ overlay: { ...o, key: uid() } as Overlay, palette: false, menubar: false, newBlock: false }),
@@ -67,6 +75,8 @@ export const useUI = create<UIState>()((set) => ({
   setMenubar: (menubar) => set({ menubar }),
   setShare: (share) => set({ share }),
   setRoutineEditor: (routineEditor) => set({ routineEditor }),
+  setTemplateEditor: (templateEditor) => set({ templateEditor }),
+  setChallengeSheet: (challengeSheet) => set({ challengeSheet }),
   askConfirm: (confirm) => set({ confirm, palette: false, menubar: false }),
   closeConfirm: () => set({ confirm: null }),
   toast: (t) => set((s) => ({ toasts: [...s.toasts.slice(-3), { tone: 'neutral', ...t, id: uid() }] })),

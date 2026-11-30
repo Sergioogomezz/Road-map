@@ -9,9 +9,9 @@ interface SwitchProps {
   className?: string
 }
 
-/** Interruptor de macOS. El texto visible va fuera; `label` es el nombre accesible. */
+/** Interruptor estilo iOS: verde cuando está activo. */
 export function Switch({ checked, onChange, label, size = 'md', disabled, className }: SwitchProps) {
-  const d = size === 'sm' ? { w: 32, h: 19, k: 15 } : { w: 38, h: 22, k: 18 }
+  const d = size === 'sm' ? { w: 42, h: 26, k: 22 } : { w: 52, h: 32, k: 28 }
   return (
     <button
       type="button"
@@ -23,16 +23,12 @@ export function Switch({ checked, onChange, label, size = 'md', disabled, classN
         e.stopPropagation()
         onChange(!checked)
       }}
-      className={cn(
-        'relative inline-flex shrink-0 items-center rounded-full transition-colors duration-200 disabled:opacity-45',
-        checked ? 'bg-accent' : 'bg-line-strong',
-        className,
-      )}
-      style={{ width: d.w, height: d.h }}
+      className={cn('relative inline-flex shrink-0 items-center rounded-full transition-colors duration-200 disabled:opacity-45', className)}
+      style={{ width: d.w, height: d.h, background: checked ? 'var(--good)' : 'var(--toggle-off)' }}
     >
       <span
         aria-hidden
-        className="block rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/0.28),0_0_0_0.5px_rgb(0_0_0/0.06)] transition-transform duration-200 ease-[cubic-bezier(0.3,1.3,0.5,1)]"
+        className="block rounded-full bg-white shadow-[0_3px_8px_rgb(0_0_0/0.2),0_1px_1px_rgb(0_0_0/0.12)] transition-transform duration-200 ease-[cubic-bezier(0.3,1.3,0.5,1)]"
         style={{ width: d.k, height: d.k, transform: `translateX(${checked ? d.w - d.k - 2 : 2}px)` }}
       />
     </button>

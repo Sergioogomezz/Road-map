@@ -30,8 +30,8 @@ export function Sparkline({ values, height = 64, endLabel, ariaLabel }: Sparklin
         <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={ariaLabel} className="block overflow-visible">
           <defs>
             <linearGradient id={`spark-${id}`} x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.18" />
-              <stop offset="100%" stopColor="var(--accent)" stopOpacity="0" />
+              <stop offset="0%" stopColor="var(--good)" stopOpacity="0.22" />
+              <stop offset="100%" stopColor="var(--good)" stopOpacity="0" />
             </linearGradient>
           </defs>
           <line x1={pad.l} x2={W - pad.r} y1={y(0.5)} y2={y(0.5)} stroke="var(--line)" strokeWidth="1" />
@@ -43,8 +43,8 @@ export function Sparkline({ values, height = 64, endLabel, ariaLabel }: Sparklin
             return (
               <>
                 <path d={area} fill={`url(#spark-${id})`} />
-                <path d={line} fill="none" stroke="var(--accent-text)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                <circle cx={last.x} cy={y(last.v)} r="4" fill="var(--accent-text)" stroke="var(--card)" strokeWidth="2" />
+                <path d={line} fill="none" stroke="var(--good)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                <circle cx={last.x} cy={y(last.v)} r="4" fill="var(--good)" stroke="var(--card)" strokeWidth="2" />
                 {endLabel && (
                   <text
                     x={last.x + 9}

@@ -17,12 +17,12 @@ export function TodayTimeline({ routines, showDisabled = false }: { routines: Ro
   const rows = routines.filter((r) => (showDisabled || r.enabled) && routineTouchesDay({ ...r, enabled: true }, key))
 
   if (rows.length === 0) {
-    return <p className="rounded-[10px] bg-hover px-4 py-5 text-center text-[13px] text-fg-2">Hoy no hay rutinas programadas.</p>
+    return <p className="rounded-[16px] bg-field px-4 py-5 text-center text-[15px] text-fg-2">Hoy no hay rutinas programadas.</p>
   }
 
   return (
     <div>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-y-2 sm:grid-cols-[176px_minmax(0,1fr)] sm:gap-x-4">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-y-2 sm:grid-cols-[200px_minmax(0,1fr)] sm:gap-x-4">
         <div className="hidden sm:block" />
         <div className="relative h-4 text-[11.5px] tabular-nums text-fg-3" aria-hidden>
           {TICKS.map((h) => (
@@ -41,10 +41,10 @@ export function TodayTimeline({ routines, showDisabled = false }: { routines: Ro
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[12px] text-fg-3">
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-4 rounded-[3px] bg-accent" /> Bloqueo total
+          <span className="h-2.5 w-4 rounded-[3px] bg-good" /> Estricto
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-4 rounded-[3px] bg-accent/25 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--accent)_55%,transparent)]" /> Respiro
+          <span className="h-2.5 w-4 rounded-[3px] bg-good/25 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--good)_60%,transparent)]" /> Con respiros
         </span>
         <span className="flex items-center gap-1.5">
           <span className="h-3 w-px bg-fg" /> Ahora, {formatClock(minute)}
@@ -59,22 +59,23 @@ function TimelineRow({ routine, dayKeyValue, nowPct }: { routine: Routine; dayKe
   const activeNow = routine.enabled && segs.some((s) => (nowPct / 100) * 1440 >= s.from && (nowPct / 100) * 1440 < s.to)
   return (
     <>
-      <p className={cn('truncate text-[13px] sm:self-center', routine.enabled ? 'font-medium text-fg' : 'text-fg-3')}>
+      <p className={cn('truncate text-[14px] sm:self-center', routine.enabled ? 'font-semibold text-fg' : 'text-fg-3')}>
+        <span aria-hidden>{routine.emoji} </span>
         {routine.name}
-        {activeNow && <span className="ml-2 text-[12px] font-medium text-accent-text sm:hidden">activa</span>}
+        {activeNow && <span className="ml-2 text-[12px] font-semibold text-good sm:hidden">activa</span>}
       </p>
-      <div className="relative h-6 rounded-[7px] bg-hover">
+      <div className="relative h-7 rounded-[9px] bg-field">
         {segs.map((s, i) => (
           <div
             key={i}
             title={`${routine.name}: ${routine.start}–${routine.end}`}
             className={cn(
-              'absolute inset-y-[5px] rounded-[4px]',
+              'absolute inset-y-[6px] rounded-[5px]',
               !routine.enabled
                 ? 'bg-line-strong'
                 : routine.mode === 'block'
-                  ? 'bg-accent'
-                  : 'bg-accent/25 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--accent)_55%,transparent)]',
+                  ? 'bg-good'
+                  : 'bg-good/25 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--good)_60%,transparent)]',
             )}
             style={{ left: `${(s.from / 1440) * 100}%`, width: `${((s.to - s.from) / 1440) * 100}%` }}
           />

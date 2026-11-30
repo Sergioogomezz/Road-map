@@ -1,28 +1,32 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
+  CalendarDays,
   CalendarPlus,
+  CircleUserRound,
   Clock,
   CornerDownLeft,
+  House,
   Lock,
   LockOpen,
   Moon,
   Plus,
   RotateCcw,
   Search,
+  Settings,
   Share2,
   Sun,
+  Trophy,
+  Wind,
   type LucideIcon,
 } from 'lucide-react'
-import { BLOCK_GROUPS, DURATION_PRESETS } from '../../domain/catalog'
-import { getActiveSession, resolveIntervention, targetsForGroup } from '../../domain/logic'
-import type { BlockGroupKey } from '../../domain/types'
-import { navigate } from '../../hooks/useHashRoute'
+import { CHALLENGES, DURATION_PRESETS } from '../../domain/catalog'
+import { distractingTargets, getActiveSession, resolveIntervention } from '../../domain/logic'
+import { navigate, type Route } from '../../hooks/useHashRoute'
 import { useApp, getApp } from '../../store/app'
 import { useUI } from '../../store/ui'
 import { normalizeText, parseDurationQuery } from '../../lib/duration'
 import { formatClock, formatDuration, MINUTE } from '../../lib/time'
 import { cn } from '../../lib/cn'
-import { NAV } from '../../layout/nav'
 import { Modal } from '../../ui/Modal'
 import { TargetTile } from '../../ui/TargetTile'
 import { Kbd } from '../../ui/Kbd'
@@ -40,7 +44,15 @@ interface Command {
   run: () => void
 }
 
-const groupLabel = (g: BlockGroupKey) => BLOCK_GROUPS.find((x) => x.key === g)?.label ?? 'Personalizado'
+const GO: { route: Route; title: string; subtitle: string; icon: LucideIcon; hint?: string }[] = [
+  { route: 'inicio', title: 'Inicio', subtitle: 'Productividad y uso de hoy', icon: House, hint: '1' },
+  { route: 'rutina', title: 'Rutina', subtitle: 'Rutinas activas y retos', icon: CalendarDays, hint: '2' },
+  { route: 'programadas', title: 'Programadas', subtitle: 'Todas tus rutinas', icon: CalendarPlus },
+  { route: 'reto', title: 'Reto', subtitle: 'Tu reto de hábito, día a día', icon: Trophy },
+  { route: 'respiros', title: 'Respiros', subtitle: 'Pausas antes de entrar', icon: Wind },
+  { route: 'perfil', title: 'Perfil', subtitle: 'Estadísticas', icon: CircleUserRound },
+  { route: 'ajustes', title: 'Ajustes', subtitle: 'Modo compromiso, apariencia y datos', icon: Settings },
+]
 
 /**
  * Lanzador rápido al estilo Spotlight (⌘K). Abrir y pulsar ↩ repite tu último
@@ -64,6 +76,7 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
   const prefs = useApp((s) => s.prefs)
   const targets = useApp((s) => s.targets)
   const sessions = useApp((s) => s.sessions)
+  const templates = useApp((s) => s.templates)
 
   const commands = useMemo<Command[]>(() => {
     const now = Date.now()
@@ -75,12 +88,13 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
     const session = getActiveSession(sessions, now)
     const out: Command[] = []
     const duration = parseDurationQuery(query)
+    const last = templates.find((t) => t.id === prefs.lastBlock.templateId) ?? templates[0]
 
     if (session) {
       out.push(
         {
           id: 'extend',
-          group: 'Bloqueo en curso',
+          group: 'Bloqueo en marcha',
           title: 'Ampliar 15 minutos',
           subtitle: `Terminaría a las ${formatClock(session.endsAt + 15 * MINUTE)}`,
           icon: Plus,
@@ -89,79 +103,63 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
         },
         {
           id: 'end',
-          group: 'Bloqueo en curso',
+          group: 'Bloqueo en marcha',
           title: 'Terminar el bloqueo',
-          subtitle: prefs.commitmentMode ? 'Con el modo compromiso: pausa de 30 s y frase' : 'Lo que llevas de foco cuenta igual',
+          subtitle: prefs.commitmentMode || session.committed ? 'Pide una pausa y una frase' : 'Lo que llevas de foco cuenta igual',
           icon: LockOpen,
           keywords: 'parar cancelar acabar',
           run: run(() => requestEndBlock(session.id)),
         },
       )
     } else {
-      if (duration) {
-        const group = prefs.lastBlock.group
+      if (duration && last) {
         out.push({
           id: 'typed',
           group: 'Bloqueo rápido',
-          title: `Bloquear ${groupLabel(group).toLowerCase()} durante ${formatDuration(duration)}`,
+          title: `${last.emoji} ${last.name} durante ${formatDuration(duration)}`,
           subtitle: `Hasta las ${formatClock(now + duration * MINUTE)}`,
           icon: Lock,
-          run: run(() => quickBlock({ durationMin: duration, group })),
+          run: run(() => quickBlock({ templateId: last.id, durationMin: duration })),
         })
       }
-      const last = prefs.lastBlock
-      const lastCount = targetsForGroup(targets, last.group, last.customTargetIds).length
-      out.push({
-        id: 'repeat',
-        group: 'Bloqueo rápido',
-        title: `Repetir: ${formatDuration(last.durationMin)} sin ${groupLabel(last.group).toLowerCase()}`,
-        subtitle: `${lastCount} webs y apps hasta las ${formatClock(now + last.durationMin * MINUTE)}`,
-        icon: RotateCcw,
-        keywords: 'ultimo repetir otra vez foco bloquear',
-        run: run(() => quickBlock({ durationMin: last.durationMin, group: last.group, customIds: last.customTargetIds })),
-      })
+      if (last) {
+        out.push({
+          id: 'repeat',
+          group: 'Bloqueo rápido',
+          title: `Repetir: ${last.emoji} ${last.name}, ${formatDuration(prefs.lastBlock.durationMin)}`,
+          subtitle: `${last.targetIds.length} apps hasta las ${formatClock(now + prefs.lastBlock.durationMin * MINUTE)}`,
+          icon: RotateCcw,
+          keywords: 'ultimo repetir otra vez foco bloquear',
+          run: run(() => quickBlock({ templateId: last.id, durationMin: prefs.lastBlock.durationMin })),
+        })
+      }
+      for (const t of templates) {
+        out.push({
+          id: `tpl-${t.id}`,
+          group: 'Bloqueo rápido',
+          title: `${t.emoji} ${t.name}`,
+          subtitle: `${formatDuration(t.durationMin)}, ${t.targetIds.length} apps en pausa`,
+          icon: Clock,
+          keywords: `bloquear plantilla ${t.name}`,
+          run: run(() => quickBlock({ templateId: t.id })),
+        })
+      }
       for (const m of DURATION_PRESETS) {
         out.push({
           id: `preset-${m}`,
           group: 'Bloqueo rápido',
-          title: `Foco de ${formatDuration(m)}`,
-          subtitle: `Redes sociales en pausa hasta las ${formatClock(now + m * MINUTE)}`,
-          icon: Clock,
-          keywords: `bloquear foco ${m} minutos redes`,
-          run: run(() => quickBlock({ durationMin: m, group: 'social' })),
+          title: `Bloquear todo lo improductivo ${formatDuration(m)}`,
+          subtitle: `${distractingTargets(targets).length} apps hasta las ${formatClock(now + m * MINUTE)}`,
+          icon: Lock,
+          keywords: `todo ${m} minutos`,
+          run: run(() => quickBlock({ durationMin: m, label: 'Foco', emoji: '🎯' })),
         })
       }
-      out.push({
-        id: 'all-1h',
-        group: 'Bloqueo rápido',
-        title: 'Bloquear todo lo que distrae durante 1 h',
-        subtitle: `${targets.length} webs y apps`,
-        icon: Lock,
-        keywords: 'todo todas entretenimiento noticias',
-        run: run(() => quickBlock({ durationMin: 60, group: 'all' })),
-      })
-      out.push({
-        id: 'custom',
-        group: 'Bloqueo rápido',
-        title: 'Nuevo bloqueo personalizado…',
-        icon: Plus,
-        hint: 'N',
-        keywords: 'personalizado elegir',
-        run: run(() => ui.setNewBlock(true)),
-      })
     }
 
-    NAV.forEach((n, i) =>
-      out.push({
-        id: `nav-${n.route}`,
-        group: 'Ir a',
-        title: n.label,
-        subtitle: n.subtitle,
-        icon: n.icon,
-        hint: String(i + 1),
-        run: run(() => navigate(n.route)),
-      }),
-    )
+    for (const g of GO) {
+      out.push({ id: `nav-${g.route}`, group: 'Ir a', title: g.title, subtitle: g.subtitle, icon: g.icon, hint: g.hint, run: run(() => navigate(g.route)) })
+    }
 
     if (query.trim()) {
       const state = getApp()
@@ -169,7 +167,7 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
         const res = resolveIntervention(state, t.id, now)
         const status =
           res.type === 'block'
-            ? 'Bloqueado ahora'
+            ? 'Bloqueada ahora'
             : res.type === 'breath'
               ? `Respiro de ${res.rule.pauseSeconds} s`
               : res.type === 'allowed'
@@ -180,9 +178,20 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
           group: 'Simular apertura',
           title: `Abrir ${t.name}`,
           subtitle: status,
-          leading: <TargetTile target={t} size={22} />,
+          leading: <TargetTile target={t} size={24} />,
           keywords: `${t.match.join(' ')} simular probar`,
           run: run(() => openTarget(t.id)),
+        })
+      }
+      for (const c of CHALLENGES) {
+        out.push({
+          id: `challenge-${c.id}`,
+          group: 'Retos',
+          title: `Reto ${c.label}`,
+          subtitle: c.description,
+          icon: Trophy,
+          keywords: 'reto desafio laurel',
+          run: run(() => ui.setChallengeSheet(c.id)),
         })
       }
     }
@@ -192,11 +201,11 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
       {
         id: 'routine',
         group: 'Acciones',
-        title: 'Nueva rutina',
-        subtitle: 'Bloqueos o respiros automáticos por horario',
+        title: 'Crear rutina',
+        subtitle: 'Bloqueos automáticos por horario',
         icon: CalendarPlus,
         run: run(() => {
-          navigate('rutinas')
+          navigate('rutina')
           ui.setRoutineEditor({ id: null })
         }),
       },
@@ -205,7 +214,7 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
         group: 'Acciones',
         title: 'Compartir mi progreso del reto',
         icon: Share2,
-        keywords: 'reto 21 dias imagen png',
+        keywords: 'reto dias imagen png',
         run: run(() => {
           navigate('reto')
           ui.setShare(true)
@@ -223,7 +232,7 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
         id: 'commitment',
         group: 'Acciones',
         title: prefs.commitmentMode ? 'Desactivar el modo compromiso' : 'Activar el modo compromiso',
-        subtitle: 'Pausa de 30 s y frase para saltarte un bloqueo',
+        subtitle: 'Pausa y frase para saltarte un bloqueo',
         icon: Lock,
         keywords: 'compromiso estricto',
         run: run(() => {
@@ -243,7 +252,7 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
       const hay = normalizeText(`${c.title} ${c.subtitle ?? ''} ${c.keywords ?? ''} ${c.group}`)
       return tokens.every((tok) => hay.includes(tok))
     })
-  }, [query, prefs, targets, sessions, onClose])
+  }, [query, prefs, targets, sessions, templates, onClose])
 
   useEffect(() => setActive(0), [query])
 
@@ -271,13 +280,14 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
         <Search size={18} className="shrink-0 text-fg-3" aria-hidden />
         <input
           data-autofocus
+          autoFocus
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Escribe una duración (90, 1h30), una web o una sección…"
           aria-label="Buscar en el lanzador"
           aria-controls="palette-list"
           aria-activedescendant={commands[active] ? `cmd-${commands[active].id}` : undefined}
-          className="h-14 w-full bg-transparent text-[17px] text-fg outline-none placeholder:text-fg-3"
+          className="h-16 w-full bg-transparent text-[18px] text-fg outline-none placeholder:text-fg-3"
           autoComplete="off"
           spellCheck={false}
         />
@@ -300,16 +310,16 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
                 onMouseMove={() => setActive(i)}
                 onClick={c.run}
                 className={cn(
-                  'flex min-h-10 items-center gap-3 rounded-[9px] px-3 py-1.5 transition-colors',
-                  isActive ? 'bg-accent text-accent-fg' : 'text-fg',
+                  'flex min-h-12 items-center gap-3 rounded-[16px] px-3 py-2 transition-colors',
+                  isActive ? 'bg-fg text-bg' : 'text-fg',
                 )}
               >
-                <span className={cn('grid h-6 w-6 shrink-0 place-items-center', isActive ? 'text-accent-fg' : 'text-fg-2')}>
+                <span className={cn('grid h-6 w-6 shrink-0 place-items-center', isActive ? 'text-bg' : 'text-fg-2')}>
                   {c.leading ?? (Icon ? <Icon size={17} strokeWidth={1.9} /> : null)}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[14px] font-medium">{c.title}</span>
-                  {c.subtitle && <span className={cn('block truncate text-[12.5px]', isActive ? 'text-accent-fg/75' : 'text-fg-3')}>{c.subtitle}</span>}
+                  {c.subtitle && <span className={cn('block truncate text-[13px]', isActive ? 'text-bg/70' : 'text-fg-3')}>{c.subtitle}</span>}
                 </span>
                 {isActive ? (
                   <CornerDownLeft size={15} className="shrink-0 opacity-80" aria-hidden />

@@ -7,17 +7,15 @@ interface ChipProps extends Omit<ComponentProps<'button'>, 'children'> {
   leading?: ReactNode
 }
 
-/** Opción conmutable en forma de píldora. */
+/** Opción en forma de píldora: blanca cuando está elegida. */
 export function Chip({ selected, children, leading, className, ...rest }: ChipProps) {
   return (
     <button
       type="button"
       aria-pressed={selected}
       className={cn(
-        'tap inline-flex h-8 select-none items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[13px] font-medium transition-[background-color,color,box-shadow] duration-150 active:scale-[0.98]',
-        selected
-          ? 'bg-accent-soft text-accent-text shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--accent)_45%,transparent)]'
-          : 'bg-hover text-fg-2 hover:bg-press hover:text-fg',
+        'tap inline-flex h-10 select-none items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[14px] font-semibold transition-[background-color,color] duration-150 active:scale-[0.98]',
+        selected ? 'bg-fg text-bg' : 'bg-field text-fg-2 hover:bg-field-2 hover:text-fg',
         className,
       )}
       {...rest}

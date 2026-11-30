@@ -1,23 +1,23 @@
 <!doctype html>
-<html lang="es" data-theme="dark" data-accent="slate">
+<html lang="es" data-theme="dark" data-accent="mint">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Aliento para Mac</title>
     <meta name="description" content="Usa tu Mac con intención: respiros antes de entrar, bloqueos de foco, rutinas automáticas y un reto de 21 días." />
-    <meta name="theme-color" content="#0F1115" />
+    <meta name="theme-color" content="#0B0B0C" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <script>
       // Aplica tema y acento antes de pintar para evitar parpadeos.
       (function () {
         var theme = 'dark';
-        var accent = 'slate';
+        var accent = 'mint';
         try {
           var raw = localStorage.getItem('aliento:v1');
           if (raw) {
             var prefs = JSON.parse(raw).state.prefs || {};
             theme = prefs.theme || theme;
-            accent = prefs.accent || accent;
+            if (prefs.accent === 'mint' || prefs.accent === 'slate' || prefs.accent === 'indigo') accent = prefs.accent;
           }
         } catch (e) {}
         var dark = theme === 'dark' || (theme === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);

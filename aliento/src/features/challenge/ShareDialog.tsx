@@ -40,6 +40,7 @@ function ShareBody({ onClose }: { onClose: () => void }) {
       }
       const canvas = document.createElement('canvas')
       drawShareCard(canvas, {
+        lengthDays: summary.days.length,
         dayNumber: summary.dayNumber,
         completed: summary.completed,
         streak: summary.streak,
@@ -82,9 +83,9 @@ function ShareBody({ onClose }: { onClose: () => void }) {
     <>
       <ModalHeader title="Compartir mi progreso" description="Una tarjeta sobria con tu reto, lista para redes o para mandarla por chat." onClose={onClose} />
       <div className="grid gap-6 px-6 pb-6 pt-3 sm:grid-cols-[minmax(0,1fr)_220px]">
-        <div className="overflow-hidden rounded-[14px] bg-bg-sunken shadow-[inset_0_0_0_1px_var(--line)]" style={{ aspectRatio: `${CARD_W} / ${CARD_H}` }}>
+        <div className="overflow-hidden rounded-[22px] bg-bg-sunken shadow-[inset_0_0_0_1px_var(--line)]" style={{ aspectRatio: `${CARD_W} / ${CARD_H}` }}>
           {dataUrl ? (
-            <img src={dataUrl} alt={`Tarjeta del reto: día ${summary.dayNumber} de 21, ${summary.completed} días completados`} className="h-full w-full object-contain" />
+            <img src={dataUrl} alt={`Tarjeta del reto: día ${summary.dayNumber} de ${summary.days.length}, ${summary.completed} días completados`} className="h-full w-full object-contain" />
           ) : (
             <div className="grid h-full place-items-center text-[13px] text-fg-3">Generando…</div>
           )}
@@ -118,7 +119,7 @@ function ShareBody({ onClose }: { onClose: () => void }) {
           </dl>
           <p className="mt-4 text-[12.5px] leading-snug text-fg-3">PNG de 1080 × 1350 px. No incluye tu nombre ni qué webs evitas.</p>
           <div className="mt-auto flex flex-col gap-2 pt-5">
-            <Button variant="primary" size="lg" icon={Download} onClick={download} disabled={!dataUrl}>
+            <Button variant="cta" size="lg" icon={Download} onClick={download} disabled={!dataUrl}>
               Descargar PNG
             </Button>
             <Button size="lg" icon={Copy} onClick={copy} disabled={!blob}>

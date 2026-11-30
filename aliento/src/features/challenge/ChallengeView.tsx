@@ -1,197 +1,146 @@
-import { Check, Flag, Mountain, Share2, Sprout, Trees, Wind, Timer, type LucideIcon } from 'lucide-react'
+import { Check, Share2 } from 'lucide-react'
 import { MILESTONES } from '../../domain/catalog'
 import type { ChallengeDay } from '../../domain/logic'
 import { useChallenge } from '../../hooks/useDerived'
-import { navigate } from '../../hooks/useHashRoute'
-import { Page, PageHeader } from '../../layout/PageHeader'
-import { useApp } from '../../store/app'
 import { useUI } from '../../store/ui'
-import { capitalize, formatDuration, formatLongDate, formatShortDate } from '../../lib/time'
+import { Screen } from '../../layout/Screen'
+import { useApp } from '../../store/app'
+import { capitalize, formatDuration, formatHm, formatLongDate, formatShortDate } from '../../lib/time'
 import { cn } from '../../lib/cn'
 import { Button } from '../../ui/Button'
-import { Card, CardHeader, SectionTitle } from '../../ui/Card'
+import { Card, SectionTitle, StatLabel } from '../../ui/Card'
+import { Laurel } from '../../ui/Laurel'
+import { ProgressBar } from '../../ui/ProgressBar'
 import { ProgressRing } from '../../ui/ProgressRing'
-
-const MILESTONE_ICON: LucideIcon[] = [Sprout, Flag, Trees, Mountain]
 
 export function ChallengeView() {
   const c = useChallenge()
-  const goal = useApp((s) => s.challenge.goal)
+  const challenge = useApp((s) => s.challenge)
   const setShare = useUI((s) => s.setShare)
+  const length = challenge.lengthDays
 
   return (
-    <Page>
-      <PageHeader
-        title="Reto 21 días"
-        subtitle={`Veintiún días seguidos usando tu Mac con intención. Un día cuenta si superas ${goal.breaths} respiros o completas ${goal.focusMinutes} min de foco.`}
-        actions={
-          <Button variant="primary" size="lg" icon={Share2} onClick={() => setShare(true)}>
-            Compartir mi progreso
-          </Button>
-        }
-      />
+    <Screen>
+      {/* Cabecera del reto */}
+      <section className="text-center">
+        <div className="flex items-center justify-center gap-3 text-gold">
+          <Laurel side="left" size={72} />
+          <div>
+            <p className="text-[18px] font-semibold text-fg-2">Reto {length} días</p>
+            <p className="text-[clamp(40px,7vw,60px)] font-bold leading-none tracking-[-0.03em] text-fg">
+              {c.finished ? `${c.completed} de ${length}` : `Día ${Math.max(1, c.dayNumber)}`}
+            </p>
+          </div>
+          <Laurel side="right" size={72} />
+        </div>
+        <p className="mx-auto mt-3 max-w-[48ch] text-[16px] text-fg-2">
+          Un día cuenta si superas {challenge.goal.breaths} respiros o completas {challenge.goal.focusMinutes} min de foco.
+        </p>
+      </section>
 
-      <div className="grid gap-4 lg:grid-cols-12 lg:gap-5">
-        <Hero className="lg:col-span-7" />
-        <TodayGoal className="lg:col-span-5" />
+      <div className="mt-8 grid gap-4 lg:grid-cols-3 lg:gap-5">
+        <Card className="flex flex-col justify-between p-6 lg:col-span-2">
+          <div className="flex items-baseline justify-between gap-3">
+            <StatLabel>
+              <span className="font-bold text-fg">{c.completed}</span> de {length} días completados
+            </StatLabel>
+            <span className="text-[15px] text-fg-3">{c.remaining === 1 ? 'Queda 1 día' : `Quedan ${c.remaining} días`}</span>
+          </div>
+          <ProgressBar value={c.completed / length} className="mt-4 h-3" label="Días completados" />
+          <div className="mt-6 grid grid-cols-2 gap-3">
+            <div className="rounded-[20px] bg-field px-5 py-4">
+              <p className="text-[15px] text-fg-2">Racha actual</p>
+              <p className="text-[28px] font-bold">{c.streak} {c.streak === 1 ? 'día' : 'días'}</p>
+            </div>
+            <div className="rounded-[20px] bg-field px-5 py-4">
+              <p className="text-[15px] text-fg-2">Mejor racha</p>
+              <p className="text-[28px] font-bold">{c.bestStreak} {c.bestStreak === 1 ? 'día' : 'días'}</p>
+            </div>
+          </div>
+        </Card>
+        <TodayGoal />
       </div>
 
-      <SectionTitle className="mt-9">Tus 21 días</SectionTitle>
+      <SectionTitle className="mt-10">Tus {length} días</SectionTitle>
       <Card className="p-4 sm:p-6">
-        <div className="grid grid-cols-7 gap-1.5 sm:gap-3">
+        <div className="grid grid-cols-7 gap-2 sm:gap-3">
           {c.days.map((d) => (
             <DayTile key={d.key} day={d} />
           ))}
         </div>
-        <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-[12.5px] text-fg-3">
-          <Legend className="bg-accent" label="Completado" />
-          <Legend className="bg-accent-soft shadow-[inset_0_0_0_1.5px_var(--accent)]" label="Hoy" />
-          <Legend className="bg-hover shadow-[inset_0_0_0_1px_var(--line-strong)]" label="Sin completar" />
-          <Legend className="bg-hover" label="Por llegar" />
+        <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-[14px] text-fg-3">
+          <Legend className="bg-good" label="Completado" />
+          <Legend className="bg-good-soft shadow-[inset_0_0_0_2px_var(--good)]" label="Hoy" />
+          <Legend className="bg-field shadow-[inset_0_0_0_1px_var(--line-strong)]" label="Sin completar" />
+          <Legend className="bg-field" label="Por llegar" />
         </div>
       </Card>
 
-      <SectionTitle className="mt-9">Hitos</SectionTitle>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
+      <SectionTitle className="mt-10">Hitos</SectionTitle>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-5">
         {MILESTONES.map((m, i) => {
-          const reached = c.completed >= m.day
-          const Icon = MILESTONE_ICON[i]
-          const next = !reached && MILESTONES.slice(0, i).every((x) => c.completed >= x.day)
+          const day = Math.max(1, Math.round(m.at * length))
+          const reached = c.completed >= day
+          const next = !reached && MILESTONES.slice(0, i).every((x) => c.completed >= Math.max(1, Math.round(x.at * length)))
           return (
-            <Card key={m.day} className={cn('p-5', !reached && !next && 'opacity-70')}>
-              <div className="flex items-center justify-between">
-                <span className={cn('grid h-10 w-10 place-items-center rounded-full', reached ? 'bg-accent text-accent-fg' : 'bg-hover text-fg-3')}>
-                  {reached ? <Check size={18} strokeWidth={2.6} /> : <Icon size={18} />}
-                </span>
-                <span className="text-[12.5px] font-medium text-fg-3">Día {m.day}</span>
+            <Card key={m.title} className={cn('flex flex-col p-5', !reached && !next && 'opacity-60')}>
+              <div className={cn('flex items-center gap-1', reached ? 'text-gold' : 'text-fg-3')}>
+                <Laurel side="left" size={30} />
+                <span className="text-[16px] font-bold text-fg">Día {day}</span>
+                <Laurel side="right" size={30} />
               </div>
-              <p className="mt-4 text-[15px] font-semibold">{m.title}</p>
-              <p className="mt-1 text-[13px] leading-snug text-fg-2">{m.text}</p>
-              <p className={cn('mt-3 text-[12.5px] font-medium', reached ? 'text-accent-text' : 'text-fg-3')}>
-                {reached ? 'Conseguido' : next ? `Te faltan ${m.day - c.completed} ${m.day - c.completed === 1 ? 'día' : 'días'}` : 'Más adelante'}
+              <p className="mt-3 text-[17px] font-bold">{m.title}</p>
+              <p className="mt-1 flex-1 text-[14px] leading-snug text-fg-2">{m.text}</p>
+              <p className={cn('mt-3 flex items-center gap-1 text-[14px] font-semibold', reached ? 'text-gold' : 'text-fg-3')}>
+                {reached && <Check size={14} strokeWidth={3} />}
+                {reached ? 'Conseguido' : next ? `Te faltan ${day - c.completed} ${day - c.completed === 1 ? 'día' : 'días'}` : 'Más adelante'}
               </p>
             </Card>
           )
         })}
       </div>
 
-      <SectionTitle className="mt-9">Desde que empezaste</SectionTitle>
-      <Card className="grid grid-cols-1 sm:grid-cols-3">
-        {[
-          { icon: Timer, label: 'Tiempo recuperado', value: formatDuration(c.totals.recoveredMin), note: 'estimación' },
-          { icon: Wind, label: 'Respiros superados', value: String(c.totals.returned) },
-          { icon: Flag, label: 'Tiempo en foco', value: formatDuration(c.totals.focusMin) },
-        ].map((s, i) => (
-          <div key={s.label} className={cn('flex items-center gap-4 px-5 py-5', i > 0 && 'border-t border-line sm:border-l sm:border-t-0')}>
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px] bg-accent-soft text-accent-text">
-              <s.icon size={18} />
-            </span>
-            <div>
-              <p className="text-[12.5px] text-fg-3">
-                {s.label}
-                {s.note && <span> ({s.note})</span>}
-              </p>
-              <p className="text-[22px] font-semibold tracking-[-0.02em]">{s.value}</p>
-            </div>
-          </div>
-        ))}
-      </Card>
-      <RestartLink />
-    </Page>
+      <SectionTitle className="mt-10">Desde que empezaste</SectionTitle>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:gap-5">
+        <BigStat label="Tiempo recuperado" value={formatHm(c.totals.recoveredMin)} note="estimación" />
+        <BigStat label="Respiros superados" value={String(c.totals.returned)} />
+        <BigStat label="Tiempo en foco" value={formatHm(c.totals.focusMin)} />
+      </div>
+
+      <div className="mx-auto mt-10 max-w-[420px]">
+        <Button variant="cta" size="xl" icon={Share2} className="w-full" onClick={() => setShare(true)}>
+          Compartir mi progreso
+        </Button>
+        <RestartLink />
+      </div>
+    </Screen>
   )
 }
 
-function Hero({ className }: { className?: string }) {
-  const c = useChallenge()
-  const restart = useApp((s) => s.restartChallenge)
-  const pct = (c.completed / 21) * 100
-
-  if (c.finished) {
-    return (
-      <Card className={cn('flex flex-col p-6', className)}>
-        <p className="text-[13px] font-medium text-accent-text">Reto terminado</p>
-        <p className="mt-2 text-[40px] font-semibold leading-none tracking-[-0.03em]">{c.completed} de 21 días</p>
-        <p className="mt-3 max-w-[48ch] text-[14px] text-fg-2">
-          {c.completed === 21 ? 'Hábito construido. Tres semanas eligiendo con intención.' : 'Cada día que completaste cuenta. ¿Empiezas otra ronda?'}
-        </p>
-        <div className="mt-auto pt-6">
-          <Button variant="primary" size="lg" onClick={restart}>
-            Empezar un nuevo reto
-          </Button>
-        </div>
-      </Card>
-    )
-  }
-
-  return (
-    <Card className={cn('flex flex-col p-6', className)}>
-      <p className="text-[13px] font-medium text-fg-2">Vas por el</p>
-      <p className="mt-1 text-[clamp(40px,6vw,56px)] font-semibold leading-none tracking-[-0.035em]">
-        Día {Math.max(1, c.dayNumber)} <span className="text-fg-3">de 21</span>
-      </p>
-      <div className="mt-6">
-        <div className="flex items-baseline justify-between text-[13px]">
-          <span className="text-fg-2">
-            <span className="font-semibold text-fg">{c.completed}</span> días completados
-          </span>
-          <span className="text-fg-3">{c.remaining === 1 ? 'Queda 1 día' : `Quedan ${c.remaining} días`}</span>
-        </div>
-        <div className="mt-2 h-2 overflow-hidden rounded-full bg-track">
-          <div className="h-full rounded-full bg-accent transition-[width] duration-700" style={{ width: `${pct}%` }} />
-        </div>
-      </div>
-      <div className="mt-auto grid grid-cols-2 gap-3 pt-6">
-        <div className="rounded-[12px] bg-hover px-4 py-3">
-          <p className="text-[12.5px] text-fg-3">Racha actual</p>
-          <p className="text-[22px] font-semibold tracking-[-0.02em]">
-            {c.streak} {c.streak === 1 ? 'día' : 'días'}
-          </p>
-        </div>
-        <div className="rounded-[12px] bg-hover px-4 py-3">
-          <p className="text-[12.5px] text-fg-3">Mejor racha</p>
-          <p className="text-[22px] font-semibold tracking-[-0.02em]">
-            {c.bestStreak} {c.bestStreak === 1 ? 'día' : 'días'}
-          </p>
-        </div>
-      </div>
-    </Card>
-  )
-}
-
-function TodayGoal({ className }: { className?: string }) {
+function TodayGoal() {
   const c = useChallenge()
   const goal = useApp((s) => s.challenge.goal)
+  const setQuick = useUI((s) => s.setNewBlock)
   const breaths = Math.min(goal.breaths, c.today.breaths)
   const focus = Math.min(goal.focusMinutes, c.today.focusMin)
   return (
-    <Card className={cn('flex flex-col p-6', className)}>
-      <CardHeader title="Objetivo de hoy" description={c.today.met ? 'Hecho. Mañana, uno más.' : 'Basta con cumplir uno de los dos.'} />
-      <div className="mt-5 space-y-3">
-        <GoalRow
-          value={breaths / goal.breaths}
-          title={`Supera ${goal.breaths} respiros`}
-          detail={`${c.today.breaths} de ${goal.breaths}`}
-          done={c.today.breaths >= goal.breaths}
-        />
-        <div className="flex items-center gap-3 px-1 text-[12px] font-medium text-fg-3">
-          <span className="h-px flex-1 bg-line" /> o <span className="h-px flex-1 bg-line" />
-        </div>
+    <Card className="flex flex-col p-6">
+      <p className="text-[19px] font-bold">Objetivo de hoy</p>
+      <p className="text-[15px] text-fg-2">{c.today.met ? 'Hecho. Mañana, uno más.' : 'Basta con cumplir uno de los dos.'}</p>
+      <div className="mt-4 space-y-2.5">
+        <GoalRow value={breaths / goal.breaths} title={`Supera ${goal.breaths} respiros`} detail={`${c.today.breaths} de ${goal.breaths}`} done={c.today.breaths >= goal.breaths} />
+        <p className="text-center text-[13px] font-semibold text-fg-3">o</p>
         <GoalRow
           value={focus / goal.focusMinutes}
           title={`Completa ${goal.focusMinutes} min de foco`}
-          detail={`${c.today.focusMin} de ${goal.focusMinutes} min`}
+          detail={`${formatDuration(c.today.focusMin)} de ${goal.focusMinutes} min`}
           done={c.today.focusMin >= goal.focusMinutes}
         />
       </div>
       {!c.today.met && c.today.inChallenge && (
-        <div className="mt-auto flex flex-wrap gap-2 pt-5">
-          <Button size="sm" onClick={() => navigate('inicio')}>
-            Probar el simulador
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => useUI.getState().setNewBlock(true)}>
-            Empezar un bloqueo
-          </Button>
-        </div>
+        <Button className="mt-4 self-start" onClick={() => setQuick(true)}>
+          Empezar un bloqueo
+        </Button>
       )}
     </Card>
   )
@@ -199,13 +148,13 @@ function TodayGoal({ className }: { className?: string }) {
 
 function GoalRow({ value, title, detail, done }: { value: number; title: string; detail: string; done: boolean }) {
   return (
-    <div className="flex items-center gap-3.5 rounded-[12px] bg-hover px-3.5 py-3">
-      <ProgressRing value={value} size={40} stroke={4}>
-        {done && <Check size={16} strokeWidth={2.8} className="text-accent-text" />}
+    <div className="flex items-center gap-3.5 rounded-[18px] bg-field px-4 py-3">
+      <ProgressRing value={value} size={40} stroke={4} barClassName="stroke-good" trackClassName="stroke-track">
+        {done && <Check size={16} strokeWidth={3} className="text-good" />}
       </ProgressRing>
       <div className="min-w-0 flex-1">
-        <p className="text-[14px] font-medium text-fg">{title}</p>
-        <p className="text-[12.5px] text-fg-3">{detail}</p>
+        <p className="text-[15px] font-semibold">{title}</p>
+        <p className="text-[13px] text-fg-2">{detail}</p>
       </div>
     </div>
   )
@@ -221,16 +170,16 @@ function DayTile({ day: d }: { day: ChallengeDay }) {
       title={tip}
       aria-label={tip}
       className={cn(
-        'relative flex aspect-square flex-col justify-between rounded-[10px] p-1.5 sm:aspect-[5/4] sm:rounded-[14px] sm:p-2.5',
-        d.status === 'done' && 'bg-accent text-accent-fg',
-        d.status === 'today' && 'soft-pulse bg-accent-soft text-fg shadow-[inset_0_0_0_1.5px_var(--accent)]',
-        d.status === 'missed' && 'bg-hover text-fg-3 shadow-[inset_0_0_0_1px_var(--line-strong)]',
-        d.status === 'pending' && 'bg-hover text-fg-3',
+        'relative flex aspect-square flex-col justify-between rounded-[14px] p-1.5 sm:aspect-[5/4] sm:rounded-[18px] sm:p-3',
+        d.status === 'done' && 'bg-good text-[#0b0b0c]',
+        d.status === 'today' && 'soft-pulse bg-good-soft text-fg shadow-[inset_0_0_0_2px_var(--good)]',
+        d.status === 'missed' && 'bg-field text-fg-3 shadow-[inset_0_0_0_1px_var(--line-strong)]',
+        d.status === 'pending' && 'bg-field text-fg-3',
       )}
     >
-      <span className="text-[11px] font-semibold leading-none sm:text-[13px]">{d.index}</span>
-      <span className="hidden text-[11.5px] leading-none opacity-80 sm:block">{d.status === 'today' ? 'Hoy' : formatShortDate(d.key)}</span>
-      {d.status === 'done' && <Check size={16} strokeWidth={2.6} className="absolute right-1.5 top-1.5 sm:right-2.5 sm:top-2.5" />}
+      <span className="text-[12px] font-bold leading-none sm:text-[15px]">{d.index}</span>
+      <span className="hidden text-[12px] font-medium leading-none opacity-80 sm:block">{d.status === 'today' ? 'Hoy' : formatShortDate(d.key)}</span>
+      {d.status === 'done' && <Check size={18} strokeWidth={3} className="absolute right-1.5 top-1.5 sm:right-3 sm:top-3" />}
     </div>
   )
 }
@@ -238,8 +187,20 @@ function DayTile({ day: d }: { day: ChallengeDay }) {
 function Legend({ className, label }: { className: string; label: string }) {
   return (
     <span className="flex items-center gap-1.5">
-      <span className={cn('h-3 w-3 rounded-[4px]', className)} /> {label}
+      <span className={cn('h-3.5 w-3.5 rounded-[5px]', className)} /> {label}
     </span>
+  )
+}
+
+function BigStat({ label, value, note }: { label: string; value: string; note?: string }) {
+  return (
+    <Card className="p-6">
+      <StatLabel>
+        {label}
+        {note && <span className="text-fg-3"> ({note})</span>}
+      </StatLabel>
+      <p className="mt-2 text-[34px] font-bold leading-none tracking-[-0.02em]">{value}</p>
+    </Card>
   )
 }
 
@@ -247,24 +208,21 @@ function RestartLink() {
   const restart = useApp((s) => s.restartChallenge)
   const askConfirm = useUI((s) => s.askConfirm)
   return (
-    <p className="mt-6 text-center text-[13px] text-fg-3">
-      ¿Quieres empezar de cero?{' '}
-      <button
-        type="button"
-        className="font-medium text-accent-text hover:underline"
-        onClick={() =>
-          askConfirm({
-            variant: 'simple',
-            title: '¿Reiniciar el reto?',
-            body: 'Hoy pasará a ser el día 1. Tu historial y tus estadísticas no se borran.',
-            confirmLabel: 'Reiniciar',
-            cancelLabel: 'Cancelar',
-            onConfirm: restart,
-          })
-        }
-      >
-        Reiniciar el reto
-      </button>
-    </p>
+    <button
+      type="button"
+      className="tap mt-2 w-full rounded-full py-3 text-[16px] font-semibold text-fg-2 hover:bg-hover hover:text-fg"
+      onClick={() =>
+        askConfirm({
+          variant: 'simple',
+          title: '¿Reiniciar el reto?',
+          body: 'Hoy pasará a ser el día 1. Tu historial y tus estadísticas no se borran.',
+          confirmLabel: 'Reiniciar',
+          cancelLabel: 'Cancelar',
+          onConfirm: () => restart(),
+        })
+      }
+    >
+      Reiniciar el reto
+    </button>
   )
 }

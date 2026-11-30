@@ -75,8 +75,8 @@ export function LiveActivityPill() {
               className="p-4"
             >
               <div className="flex items-start gap-3">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/10 text-island-accent">
-                  {block.kind === 'session' ? <Lock size={18} /> : <Repeat size={18} />}
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/10 text-[22px]">
+                  {block.emoji}
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[14px] font-semibold">{block.label}</p>
@@ -87,7 +87,7 @@ export function LiveActivityPill() {
                 <span className="text-[22px] font-semibold leading-none tabular-nums">{formatCountdown(remaining)}</span>
               </div>
               <div className="mt-3.5 h-1.5 overflow-hidden rounded-full bg-white/12">
-                <div className="h-full rounded-full bg-island-accent transition-[width] duration-1000 ease-linear" style={{ width: `${progress * 100}%` }} />
+                <div className="h-full rounded-full bg-good transition-[width] duration-1000 ease-linear" style={{ width: `${progress * 100}%` }} />
               </div>
               <div className="mt-3.5 flex items-center justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-2 text-[12.5px] text-island-fg/60">
@@ -113,7 +113,7 @@ export function LiveActivityPill() {
                     <PillButton
                       onClick={() => {
                         setOpen(false)
-                        navigate('rutinas')
+                        navigate('rutina')
                       }}
                     >
                       Ver rutina
@@ -158,10 +158,10 @@ function MiniRing({ progress, routine }: { progress: number; routine: boolean })
           strokeLinecap="round"
           strokeDasharray={c}
           strokeDashoffset={c * progress}
-          className="stroke-island-accent transition-[stroke-dashoffset] duration-1000 ease-linear"
+          className="stroke-good transition-[stroke-dashoffset] duration-1000 ease-linear"
         />
       </svg>
-      <span className="absolute inset-0 grid place-items-center text-island-accent">
+      <span className="absolute inset-0 grid place-items-center text-good">
         {routine ? <Repeat size={9} strokeWidth={3} /> : <Lock size={9} strokeWidth={3} />}
       </span>
     </span>

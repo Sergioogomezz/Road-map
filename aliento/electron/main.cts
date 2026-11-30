@@ -1,8 +1,8 @@
 /**
  * Proceso principal de Aliento para macOS.
  *
- * - Ventana principal con barra de título integrada (semáforo nativo) y
- *   vibrancia de barra lateral.
+ * - Ventana principal con barra de título integrada (semáforo nativo) sobre
+ *   el fondo negro de la app.
  * - Icono en la barra de menú con la cuenta atrás del bloqueo (cifras
  *   monoespaciadas) y un popover compacto (la misma interfaz en #menubar).
  * - Menú nativo en castellano con ⌘N, ⌘K, ⌘1…⌘6 y ⌘,.
@@ -40,10 +40,8 @@ function createMainWindow() {
     minHeight: 620,
     title: 'Aliento',
     titleBarStyle: 'hiddenInset',
-    trafficLightPosition: { x: 19, y: 19 },
-    vibrancy: 'sidebar',
-    visualEffectState: 'followWindow',
-    backgroundColor: '#00000000',
+    trafficLightPosition: { x: 24, y: 32 },
+    backgroundColor: '#0B0B0C',
     show: false,
     webPreferences,
   })
@@ -142,7 +140,7 @@ function buildMenu() {
       submenu: [
         { role: 'about', label: 'Acerca de Aliento' },
         { type: 'separator' },
-        { label: 'Preferencias…', accelerator: 'Cmd+,', click: () => send({ type: 'navigate', route: 'perfil' }) },
+        { label: 'Ajustes…', accelerator: 'Cmd+,', click: () => send({ type: 'navigate', route: 'ajustes' }) },
         { type: 'separator' },
         { role: 'hide', label: 'Ocultar Aliento' },
         { role: 'hideOthers', label: 'Ocultar otros' },
@@ -154,7 +152,7 @@ function buildMenu() {
     {
       label: 'Archivo',
       submenu: [
-        { label: 'Nuevo bloqueo…', accelerator: 'Cmd+N', click: () => send({ type: 'new-block' }) },
+        { label: 'Bloqueo rápido…', accelerator: 'Cmd+N', click: () => send({ type: 'new-block' }) },
         { label: 'Lanzador rápido', accelerator: 'Cmd+K', click: () => send({ type: 'command-palette' }) },
         { type: 'separator' },
         { role: 'close', label: 'Cerrar ventana' },
@@ -176,10 +174,10 @@ function buildMenu() {
       label: 'Ver',
       submenu: [
         go('Inicio', 'inicio', 'Cmd+1'),
-        go('Respiros', 'respiros', 'Cmd+2'),
-        go('Bloqueos', 'bloqueos', 'Cmd+3'),
-        go('Rutinas', 'rutinas', 'Cmd+4'),
-        go('Reto 21 días', 'reto', 'Cmd+5'),
+        go('Rutina', 'rutina', 'Cmd+2'),
+        go('Programadas', 'programadas', 'Cmd+3'),
+        go('Reto', 'reto', 'Cmd+4'),
+        go('Respiros', 'respiros', 'Cmd+5'),
         go('Perfil', 'perfil', 'Cmd+6'),
         { type: 'separator' },
         { role: 'togglefullscreen', label: 'Pantalla completa' },

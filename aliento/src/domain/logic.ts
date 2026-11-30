@@ -2,10 +2,9 @@
  * Lógica pura del dominio: sin React ni almacenamiento, fácil de probar.
  * Todo recibe `now` explícito para que los tests y la interfaz vean lo mismo.
  */
-import { BLOCK_GROUPS, DEFAULT_PHRASE, WEEKDAY_NAME } from './catalog'
+import { DEFAULT_PHRASE, WEEKDAY_ABBR, WEEKDAY_NAME } from './catalog'
 import type {
   ActivityLog,
-  BlockGroupKey,
   BlockSession,
   ChallengeProgress,
   DayKey,
@@ -13,19 +12,25 @@ import type {
   ID,
   Intervention,
   PersistedState,
+  Productivity,
   Routine,
+  TargetCategory,
   Timestamp,
+  UsageSession,
   Weekday,
 } from './types'
-import { addDays, atTime, dayKey, diffDays, minutesOfDay, parseHM, weekdayOf } from '../lib/time'
+import { addDays, atTime, dayKey, diffDays, MINUTE, minutesOfDay, parseHM, weekdayOf } from '../lib/time'
 import { normalizeDomain, normalizeText } from '../lib/duration'
 
 // ─── Webs, apps y grupos ────────────────────────────────────────────────────
 
-export function targetsForGroup(targets: DistractionTarget[], group: BlockGroupKey, customIds: ID[]): DistractionTarget[] {
-  if (group === 'custom') return targets.filter((t) => customIds.includes(t.id))
-  const def = BLOCK_GROUPS.find((g) => g.key === group)
-  return def ? targets.filter((t) => def.categories.includes(t.category)) : []
+export function targetsInCategories(targets: DistractionTarget[], categories: TargetCategory[]): DistractionTarget[] {
+  return targets.filter((t) => categories.includes(t.category))
+}
+
+/** Todo lo que cuenta como improductivo: lo que tiene sentido bloquear. */
+export function distractingTargets(targets: DistractionTarget[]): DistractionTarget[] {
+  return targets.filter((t) => t.productivity === 'unproductive')
 }
 
 /** Busca la web o app que corresponde a lo escrito (dominio, subdominio, nombre o bundle id). */
@@ -58,7 +63,7 @@ export function sessionProgress(s: BlockSession, now: Timestamp): number {
 const prevDay = (d: Weekday) => ((d + 6) % 7) as Weekday
 
 export function isOvernight(r: Pick<Routine, 'start' | 'end'>): boolean {
-  return parseHM(r.end) <= parseHM(r.start)
+  return parseHM(r.end) <= parseHM(r.start) && !(r.start === '00:00' && r.end === '00:00')
 }
 
 export function routineDurationMin(r: Pick<Routine, 'start' | 'end'>): number {
@@ -127,6 +132,20 @@ export function nextRoutineStart(routines: Routine[], now: Timestamp): { routine
 }
 
 const PLURAL_DAY = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados', 'domingos']
+
+/** «Lu, Ma, Mi, Ju» (o «Todos los días» / «Entre semana»). */
+export function abbreviateDays(days: Weekday[]): string {
+  const sorted = [...new Set(days)].sort((a, b) => a - b)
+  if (sorted.length === 7) return 'Todos los días'
+  if (sorted.join('') === '01234') return 'Entre semana'
+  if (sorted.join('') === '56') return 'Fines de semana'
+  return sorted.map((d) => WEEKDAY_ABBR[d]).join(', ')
+}
+
+/** «13:10–14:45» o «Todo el día». */
+export function routineRange(r: Pick<Routine, 'start' | 'end' | 'allDay'>): string {
+  return r.allDay ? 'Todo el día' : `${r.start}–${r.end}`
+}
 
 /** «Entre semana», «Todos los días», «Los domingos», «Lunes, miércoles y viernes». */
 export function describeDays(days: Weekday[]): string {
@@ -427,4 +446,124 @@ export function summarizeChallenge(
 export function ordinalTimes(n: number): string {
   const words = ['primera', 'segunda', 'tercera', 'cuarta', 'quinta']
   return n >= 1 && n <= words.length ? words[n - 1] : `${n}.ª`
+}
+
+// ─── Uso de apps (panel de Inicio) ──────────────────────────────────────────
+
+export interface UsageBreakdown {
+  productive: number
+  neutral: number
+  unproductive: number
+  total: number
+}
+
+/** Tramo de una sesión dentro de [from, to], en minutos (0 si no se solapa). */
+function overlapMin(s: Pick<UsageSession, 'start' | 'end'>, from: number, to: number): number {
+  const a = Math.max(s.start, from)
+  const b = Math.min(s.end, to)
+  return b > a ? (b - a) / MINUTE : 0
+}
+
+function dayBounds(key: DayKey, now: Timestamp): [number, number] {
+  const from = atTime(key, 0)
+  const to = Math.min(atTime(addDays(key, 1), 0), now)
+  return [from, to]
+}
+
+export function usageBreakdown(usage: UsageSession[], targets: Map<ID, DistractionTarget>, key: DayKey, now: Timestamp): UsageBreakdown {
+  const [from, to] = dayBounds(key, now)
+  const out: UsageBreakdown = { productive: 0, neutral: 0, unproductive: 0, total: 0 }
+  for (const s of usage) {
+    const m = overlapMin(s, from, to)
+    if (m <= 0) continue
+    const p: Productivity = targets.get(s.targetId)?.productivity ?? 'neutral'
+    out[p] += m
+    out.total += m
+  }
+  return out
+}
+
+/** Minutos por app en el día, de más a menos. */
+export function usageByTarget(usage: UsageSession[], key: DayKey, now: Timestamp): { targetId: ID; minutes: number }[] {
+  const [from, to] = dayBounds(key, now)
+  const totals = new Map<ID, number>()
+  for (const s of usage) {
+    const m = overlapMin(s, from, to)
+    if (m > 0) totals.set(s.targetId, (totals.get(s.targetId) ?? 0) + m)
+  }
+  return [...totals.entries()].map(([targetId, minutes]) => ({ targetId, minutes })).sort((a, b) => b.minutes - a.minutes)
+}
+
+export interface HourBucket extends UsageBreakdown {
+  hour: number
+}
+
+/** Uso por horas (0–23): productivo y neutral hacia arriba, improductivo hacia abajo. */
+export function hourlyUsage(usage: UsageSession[], targets: Map<ID, DistractionTarget>, key: DayKey, now: Timestamp): HourBucket[] {
+  const base = atTime(key, 0)
+  return Array.from({ length: 24 }, (_, hour) => {
+    const from = base + hour * 60 * MINUTE
+    const to = Math.min(from + 60 * MINUTE, now)
+    const b: HourBucket = { hour, productive: 0, neutral: 0, unproductive: 0, total: 0 }
+    if (to <= from) return b
+    for (const s of usage) {
+      const m = overlapMin(s, from, to)
+      if (m <= 0) continue
+      const p: Productivity = targets.get(s.targetId)?.productivity ?? 'neutral'
+      b[p] += m
+      b.total += m
+    }
+    return b
+  })
+}
+
+/**
+ * Mejor «detox» del día: el tramo más largo sin apps improductivas entre el
+ * primer uso del Mac y el último (o ahora, si es hoy).
+ */
+export function longestDetox(usage: UsageSession[], targets: Map<ID, DistractionTarget>, key: DayKey, now: Timestamp): number {
+  const [from, to] = dayBounds(key, now)
+  const day = usage.filter((s) => s.end > from && s.start < to)
+  if (day.length === 0) return 0
+  const first = Math.max(from, Math.min(...day.map((s) => s.start)))
+  const isToday = key === dayKey(now)
+  const last = isToday ? to : Math.min(to, Math.max(...day.map((s) => s.end)))
+  const bad = day
+    .filter((s) => targets.get(s.targetId)?.productivity === 'unproductive')
+    .map((s) => [Math.max(s.start, first), Math.min(s.end, last)] as const)
+    .filter(([a, b]) => b > a)
+    .sort((a, b) => a[0] - b[0])
+  let best = 0
+  let cursor = first
+  for (const [a, b] of bad) {
+    best = Math.max(best, a - cursor)
+    cursor = Math.max(cursor, b)
+  }
+  best = Math.max(best, last - cursor)
+  return Math.max(0, Math.round(best / MINUTE))
+}
+
+/** Récord de detox de los últimos `days` días (con su fecha). */
+export function bestDetoxRecord(
+  usage: UsageSession[],
+  targets: Map<ID, DistractionTarget>,
+  now: Timestamp,
+  days = 60,
+): { key: DayKey; minutes: number } | null {
+  const today = dayKey(now)
+  let best: { key: DayKey; minutes: number } | null = null
+  for (let i = 0; i < days; i++) {
+    const key = addDays(today, -i)
+    const minutes = longestDetox(usage, targets, key, now)
+    if (minutes > 0 && (!best || minutes > best.minutes)) best = { key, minutes }
+  }
+  return best
+}
+
+/** Tiempo del día sin apps improductivas (hasta ahora si es hoy) y su porcentaje. */
+export function timeWithoutDistractions(b: UsageBreakdown, key: DayKey, now: Timestamp): { minutes: number; pct: number } {
+  const [from, to] = dayBounds(key, now)
+  const elapsed = Math.max(1, (to - from) / MINUTE)
+  const minutes = Math.max(0, elapsed - b.unproductive)
+  return { minutes, pct: minutes / elapsed }
 }

@@ -1,171 +1,207 @@
-/* VOICE   everyday: un hábito íntimo, tono sereno y directo
-   IDEA    una app nativa de macOS: barra lateral translúcida, hojas, popovers y la isla de actividad
-   PICTURE el halo de respiración y el temporizador del bloqueo en curso
-   COLOUR  carbón #0F1115 / piedra #F7F7F5, tarjetas #171A21 / #FFF, acento pizarra, salvia o índigo apagado, rojo desaturado solo para bloqueos estrictos
-   TYPE    fuente del sistema de Apple (SF Pro) con Inter de respaldo; cifras tabulares en temporizadores
-   LAYOUT  portátil: barra lateral de 240 px + área amplia; tableta: carril de iconos; móvil: barra de pestañas inferior */
+/* VOICE   everyday: un hábito íntimo, tono cercano y directo
+   IDEA    la estética de una app de bienestar de iPhone llevada al Mac: negro profundo, esferas concéntricas, tarjetas muy redondeadas
+   PICTURE el anillo de productividad con sus esferas detrás y el halo que respira
+   COLOUR  negro #0B0B0C, tarjetas #1C1C1E, verde menta (productivo), rojo (improductivo), dorado (récords), botón principal blanco
+   TYPE    Figtree (geométrica y amable), cifras grandes y en negrita
+   LAYOUT  cabecera con ajustes y perfil, contenido centrado, barra de pestañas flotante «Rutina · Inicio» y botón + */
 
 @import "tailwindcss";
-@import "@fontsource-variable/inter/wght.css";
+@import "@fontsource-variable/figtree";
 
 /* ─── Tokens ─────────────────────────────────────────────────────────────── */
 
 :root {
   color-scheme: light;
 
-  /* Acentos: cada uno define su versión clara (l) y oscura (d). */
-  --a-l: #4f6a8f;
-  --at-l: #44608a;
-  --a-d: #557096;
-  --at-d: #a9bedb;
+  /* Acentos: cada uno con su versión clara (l) y oscura (d). */
+  --a-l: #2fb459;
+  --at-l: #23974a;
+  --a-d: #74d98d;
+  --at-d: #8fe3a5;
 
-  --bg: #f7f7f5;
-  --bg-sunken: #efefeb;
+  --bg: #f2f2f7;
+  --bg-sunken: #e9e9ee;
   --card: #ffffff;
-  --card-2: #f3f3f0;
+  --card-top: #ffffff;
+  --card-2: #f2f2f5;
+  --field: #ececf0;
+  --field-2: #e2e2e8;
   --elevated: #ffffff;
-  --fg: #1c1d21;
-  --fg-2: #5a5c63;
-  --fg-3: #8b8d94;
-  --line: rgb(22 24 30 / 0.08);
-  --line-strong: rgb(22 24 30 / 0.14);
-  --hover: rgb(22 24 30 / 0.045);
-  --press: rgb(22 24 30 / 0.085);
-  --sidebar: rgb(234 234 230 / 0.74);
-  --menubar: rgb(244 244 241 / 0.72);
-  --island: #121318;
-  --island-fg: #f2f3f5;
-  --island-accent: var(--at-d);
-  --track: rgb(22 24 30 / 0.08);
+  --sheet-top: #ffffff;
+  --fg: #0b0b0c;
+  --fg-2: #6c6c70;
+  --fg-3: #8e8e93;
+  --line: rgb(0 0 0 / 0.07);
+  --line-strong: rgb(0 0 0 / 0.13);
+  --hover: rgb(0 0 0 / 0.045);
+  --press: rgb(0 0 0 / 0.085);
+  --track: rgb(0 0 0 / 0.08);
   --seg: #ffffff;
+  --sphere: rgb(0 0 0 / 0.028);
+  --sphere-edge: rgb(0 0 0 / 0.03);
+
+  --good: #2fb459;
+  --good-ring: #34c759;
+  --good-soft: rgb(47 180 89 / 0.13);
+  --bad: #e5484d;
+  --bad-soft: rgb(229 72 77 / 0.12);
+  --bad-text: #d13438;
+  --neutral-data: #a1a1a6;
+  --gold: #c99a2e;
+
+  --cta-from: #1c1c1e;
+  --cta-to: #000000;
+  --cta-fg: #ffffff;
+  --cta-off-from: #d9d9de;
+  --cta-off-to: #c4c4ca;
+  --cta-off-fg: #8e8e93;
+
+  --toggle-off: rgb(120 120 128 / 0.22);
+  --island: #000000;
+  --island-fg: #f5f5f7;
 
   --accent: var(--a-l);
   --accent-text: var(--at-l);
   --accent-fg: #ffffff;
-  --accent-soft: color-mix(in oklab, var(--accent) 11%, transparent);
+  --accent-soft: color-mix(in oklab, var(--accent) 13%, transparent);
 
-  --danger: #a85d5a;
-  --danger-text: #9a4a47;
-  --danger-soft: rgb(168 93 90 / 0.11);
+  --danger: var(--bad);
+  --danger-text: var(--bad-text);
+  --danger-soft: var(--bad-soft);
 
-  --sh-card: 0 1px 2px rgb(22 24 30 / 0.04), 0 0 0 1px var(--line);
-  --sh-pop: 0 22px 56px -14px rgb(22 24 30 / 0.3), 0 0 0 1px var(--line);
-  --sh-button: 0 1px 1px rgb(22 24 30 / 0.06), inset 0 0 0 1px var(--line-strong);
+  --sh-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 0 0 1px rgb(0 0 0 / 0.04);
+  --sh-pop: 0 26px 70px -18px rgb(0 0 0 / 0.35), 0 0 0 1px rgb(0 0 0 / 0.06);
+  --sh-button: inset 0 0 0 1px var(--line);
 
-  --tile-bg-s: 42%;
-  --tile-bg-l: 93%;
-  --tile-fg-s: 36%;
-  --tile-fg-l: 36%;
-
-  --wall-1: #e6e3dc;
-  --wall-2: #dfe5e1;
-  --breath-bg: radial-gradient(120% 90% at 50% 38%, #fbfbf9 0%, #eeefec 48%, #e3e5e1 100%);
-  --breath-halo: color-mix(in oklab, var(--accent) 55%, #ffffff);
+  --tile-l: 50%;
+  --tile-l2: 40%;
+  --tile-s: 62%;
 }
 
-:root[data-accent="sage"] {
-  --a-l: #557a66;
-  --at-l: #4a6f5b;
-  --a-d: #577c6b;
-  --at-d: #a7c9b5;
+:root[data-accent="slate"] {
+  --a-l: #4f6a8f;
+  --at-l: #44608a;
+  --a-d: #8fa8ca;
+  --at-d: #a9bedb;
 }
 
 :root[data-accent="indigo"] {
   --a-l: #5a5ca0;
   --at-l: #4f5196;
-  --a-d: #6466a8;
-  --at-d: #b4b6ea;
+  --a-d: #a5a7f0;
+  --at-d: #b9bbf5;
 }
 
-/* Modo oscuro: por defecto en la app (data-theme="dark"), y también si el sistema lo pide sin tema fijado. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #0f1115;
-    --bg-sunken: #0b0c10;
-    --card: #171a21;
-    --card-2: #1d2129;
-    --elevated: #1e222b;
-    --fg: #e8e9ed;
-    --fg-2: #a4a8b2;
-    --fg-3: #6f737d;
-    --line: rgb(255 255 255 / 0.08);
-    --line-strong: rgb(255 255 255 / 0.14);
-    --hover: rgb(255 255 255 / 0.05);
-    --press: rgb(255 255 255 / 0.09);
-    --sidebar: rgb(22 25 31 / 0.72);
-    --menubar: rgb(17 19 24 / 0.66);
-    --island: #000000;
-    --island-fg: #f2f3f5;
-    --track: rgb(255 255 255 / 0.08);
-    --seg: #3a3f4a;
+    --bg: #0b0b0c;
+    --bg-sunken: #070708;
+    --card: #1b1b1d;
+    --card-top: #222225;
+    --card-2: #262629;
+    --field: #2c2c2e;
+    --field-2: #3a3a3c;
+    --elevated: #1c1c1e;
+    --sheet-top: #2a2a2d;
+    --fg: #ffffff;
+    --fg-2: #a1a1a6;
+    --fg-3: #6e6e73;
+    --line: rgb(255 255 255 / 0.07);
+    --line-strong: rgb(255 255 255 / 0.13);
+    --hover: rgb(255 255 255 / 0.06);
+    --press: rgb(255 255 255 / 0.1);
+    --track: rgb(255 255 255 / 0.12);
+    --seg: #3a3a3c;
+    --sphere: rgb(255 255 255 / 0.028);
+    --sphere-edge: rgb(255 255 255 / 0.035);
+    --good: #6bd38a;
+    --good-ring: #9ce6b6;
+    --good-soft: rgb(107 211 138 / 0.15);
+    --bad: #ea4d62;
+    --bad-soft: rgb(234 77 98 / 0.16);
+    --bad-text: #f0677a;
+    --neutral-data: #8e8e93;
+    --gold: #e8c468;
+    --cta-from: #ffffff;
+    --cta-to: #dedee2;
+    --cta-fg: #0b0b0c;
+    --cta-off-from: #e7e7ea;
+    --cta-off-to: #8f8f93;
+    --cta-off-fg: #8e8e93;
+    --toggle-off: rgb(120 120 128 / 0.42);
     --accent: var(--a-d);
     --accent-text: var(--at-d);
-    --accent-soft: color-mix(in oklab, var(--accent) 22%, transparent);
-    --danger: #a35f5d;
-    --danger-text: #dba4a2;
-    --danger-soft: rgb(195 120 118 / 0.15);
-    --sh-card: inset 0 1px 0 rgb(255 255 255 / 0.025), 0 0 0 1px var(--line);
-    --sh-pop: 0 26px 64px -12px rgb(0 0 0 / 0.65), 0 0 0 1px rgb(255 255 255 / 0.09);
-    --sh-button: inset 0 1px 0 rgb(255 255 255 / 0.05), inset 0 0 0 1px var(--line-strong);
-    --tile-bg-s: 20%;
-    --tile-bg-l: 21%;
-    --tile-fg-s: 42%;
-    --tile-fg-l: 75%;
-    --wall-1: #141a24;
-    --wall-2: #121a17;
-    --breath-bg: radial-gradient(120% 90% at 50% 38%, #1a202b 0%, #101318 52%, #090a0d 100%);
-    --breath-halo: color-mix(in oklab, var(--accent) 70%, #ffffff);
+    --accent-fg: #0b0b0c;
+    --accent-soft: color-mix(in oklab, var(--accent) 16%, transparent);
+    --sh-card: inset 0 1px 0 rgb(255 255 255 / 0.05);
+    --sh-pop: 0 30px 80px -20px rgb(0 0 0 / 0.85), 0 0 0 1px rgb(255 255 255 / 0.08);
+    --sh-button: inset 0 0 0 1px var(--line);
+    --tile-l: 46%;
+    --tile-l2: 34%;
+    --tile-s: 55%;
   }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0f1115;
-  --bg-sunken: #0b0c10;
-  --card: #171a21;
-  --card-2: #1d2129;
-  --elevated: #1e222b;
-  --fg: #e8e9ed;
-  --fg-2: #a4a8b2;
-  --fg-3: #6f737d;
-  --line: rgb(255 255 255 / 0.08);
-  --line-strong: rgb(255 255 255 / 0.14);
-  --hover: rgb(255 255 255 / 0.05);
-  --press: rgb(255 255 255 / 0.09);
-  --sidebar: rgb(22 25 31 / 0.72);
-  --menubar: rgb(17 19 24 / 0.66);
-  --island: #000000;
-  --island-fg: #f2f3f5;
-  --track: rgb(255 255 255 / 0.08);
-  --seg: #3a3f4a;
+  --bg: #0b0b0c;
+  --bg-sunken: #070708;
+  --card: #1b1b1d;
+  --card-top: #222225;
+  --card-2: #262629;
+  --field: #2c2c2e;
+  --field-2: #3a3a3c;
+  --elevated: #1c1c1e;
+  --sheet-top: #2a2a2d;
+  --fg: #ffffff;
+  --fg-2: #a1a1a6;
+  --fg-3: #6e6e73;
+  --line: rgb(255 255 255 / 0.07);
+  --line-strong: rgb(255 255 255 / 0.13);
+  --hover: rgb(255 255 255 / 0.06);
+  --press: rgb(255 255 255 / 0.1);
+  --track: rgb(255 255 255 / 0.12);
+  --seg: #3a3a3c;
+  --sphere: rgb(255 255 255 / 0.028);
+  --sphere-edge: rgb(255 255 255 / 0.035);
+  --good: #6bd38a;
+  --good-ring: #9ce6b6;
+  --good-soft: rgb(107 211 138 / 0.15);
+  --bad: #ea4d62;
+  --bad-soft: rgb(234 77 98 / 0.16);
+  --bad-text: #f0677a;
+  --neutral-data: #8e8e93;
+  --gold: #e8c468;
+  --cta-from: #ffffff;
+  --cta-to: #dedee2;
+  --cta-fg: #0b0b0c;
+  --cta-off-from: #e7e7ea;
+  --cta-off-to: #8f8f93;
+  --cta-off-fg: #8e8e93;
+  --toggle-off: rgb(120 120 128 / 0.42);
   --accent: var(--a-d);
   --accent-text: var(--at-d);
-  --accent-soft: color-mix(in oklab, var(--accent) 22%, transparent);
-  --danger: #a35f5d;
-  --danger-text: #dba4a2;
-  --danger-soft: rgb(195 120 118 / 0.15);
-  --sh-card: inset 0 1px 0 rgb(255 255 255 / 0.025), 0 0 0 1px var(--line);
-  --sh-pop: 0 26px 64px -12px rgb(0 0 0 / 0.65), 0 0 0 1px rgb(255 255 255 / 0.09);
-  --sh-button: inset 0 1px 0 rgb(255 255 255 / 0.05), inset 0 0 0 1px var(--line-strong);
-  --tile-bg-s: 20%;
-  --tile-bg-l: 21%;
-  --tile-fg-s: 42%;
-  --tile-fg-l: 75%;
-  --wall-1: #141a24;
-  --wall-2: #121a17;
-  --breath-bg: radial-gradient(120% 90% at 50% 38%, #1a202b 0%, #101318 52%, #090a0d 100%);
-  --breath-halo: color-mix(in oklab, var(--accent) 70%, #ffffff);
+  --accent-fg: #0b0b0c;
+  --accent-soft: color-mix(in oklab, var(--accent) 16%, transparent);
+  --sh-card: inset 0 1px 0 rgb(255 255 255 / 0.05);
+  --sh-pop: 0 30px 80px -20px rgb(0 0 0 / 0.85), 0 0 0 1px rgb(255 255 255 / 0.08);
+  --sh-button: inset 0 0 0 1px var(--line);
+  --tile-l: 46%;
+  --tile-l2: 34%;
+  --tile-s: 55%;
 }
 
 @theme inline {
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter Variable", "Inter", system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter Variable", "Inter", system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Figtree Variable", "Figtree", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Figtree Variable", "Figtree", -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
 
   --color-bg: var(--bg);
   --color-bg-sunken: var(--bg-sunken);
   --color-card: var(--card);
   --color-card-2: var(--card-2);
+  --color-field: var(--field);
+  --color-field-2: var(--field-2);
   --color-elevated: var(--elevated);
   --color-fg: var(--fg);
   --color-fg-2: var(--fg-2);
@@ -176,6 +212,15 @@
   --color-press: var(--press);
   --color-track: var(--track);
   --color-seg: var(--seg);
+  --color-good: var(--good);
+  --color-good-ring: var(--good-ring);
+  --color-good-soft: var(--good-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-bad-text: var(--bad-text);
+  --color-neutral-data: var(--neutral-data);
+  --color-gold: var(--gold);
+  --color-cta-fg: var(--cta-fg);
   --color-accent: var(--accent);
   --color-accent-text: var(--accent-text);
   --color-accent-fg: var(--accent-fg);
@@ -185,7 +230,6 @@
   --color-danger-soft: var(--danger-soft);
   --color-island: var(--island);
   --color-island-fg: var(--island-fg);
-  --color-island-accent: var(--island-accent);
 
   --shadow-card: var(--sh-card);
   --shadow-pop: var(--sh-pop);
@@ -195,7 +239,6 @@
 /* ─── Base ───────────────────────────────────────────────────────────────── */
 
 @layer base {
-
   html,
   body,
   #root {
@@ -207,8 +250,8 @@
     background: var(--bg);
     color: var(--fg);
     font-family: var(--font-sans);
-    font-size: 14px;
-    line-height: 1.45;
+    font-size: 15px;
+    line-height: 1.4;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -220,7 +263,6 @@
     min-width: 0;
   }
 
-  /* En macOS los controles usan la flecha, no la mano. */
   button,
   [role="button"],
   [role="switch"],
@@ -237,7 +279,7 @@
   }
 
   ::selection {
-    background: color-mix(in oklab, var(--accent) 30%, transparent);
+    background: color-mix(in oklab, var(--accent) 35%, transparent);
   }
 
   :focus {
@@ -245,7 +287,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid color-mix(in oklab, var(--accent) 70%, transparent);
+    outline: 2px solid color-mix(in oklab, var(--accent) 75%, transparent);
     outline-offset: 2px;
   }
 
@@ -255,11 +297,11 @@
     font: inherit;
     color: inherit;
   }
-
 }
 
+/* ─── Componentes ────────────────────────────────────────────────────────── */
+
 @layer components {
-  /* Barras de desplazamiento finas, como las superpuestas de macOS. */
   .scroll-area {
     scrollbar-width: thin;
     scrollbar-color: var(--line-strong) transparent;
@@ -275,18 +317,83 @@
     background-clip: content-box;
   }
 
-  /* Campos de texto. */
+  /* Tarjeta: degradado muy suave de arriba abajo, esquinas grandes. */
+  .surface {
+    background: linear-gradient(180deg, var(--card-top), var(--card));
+    box-shadow: var(--sh-card);
+  }
+
+  /* Hojas (crear rutina, bloqueo rápido…): más claras arriba, como en iOS. */
+  .sheet {
+    background: linear-gradient(180deg, var(--sheet-top) 0%, var(--elevated) 46%);
+  }
+
+  /* Botón principal: blanco en oscuro, negro en claro. */
+  .cta {
+    background: linear-gradient(180deg, var(--cta-from), var(--cta-to));
+    color: var(--cta-fg);
+  }
+  .cta:disabled,
+  .cta[aria-disabled="true"] {
+    background: linear-gradient(90deg, var(--cta-off-from), var(--cta-off-to));
+    color: var(--cta-off-fg);
+  }
+
+  /* Cristal de la barra de pestañas y del botón +. */
+  .glass-bar {
+    background: color-mix(in oklab, var(--card-2) 72%, transparent);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    backdrop-filter: blur(24px) saturate(160%);
+    box-shadow: inset 0 0 0 1px var(--line-strong), 0 18px 40px -16px rgb(0 0 0 / 0.6);
+  }
+
+  .glass-menubar {
+    background: color-mix(in oklab, var(--bg) 70%, transparent);
+    -webkit-backdrop-filter: blur(24px) saturate(170%);
+    backdrop-filter: blur(24px) saturate(170%);
+  }
+
+  .glass-pop {
+    background: color-mix(in oklab, var(--elevated) 88%, transparent);
+    -webkit-backdrop-filter: blur(30px) saturate(170%);
+    backdrop-filter: blur(30px) saturate(170%);
+  }
+
+  /* Esferas concéntricas del fondo. */
+  .sphere {
+    position: absolute;
+    border-radius: 9999px;
+    background: radial-gradient(110% 90% at 50% 18%, var(--sphere) 0%, transparent 72%), var(--sphere);
+    box-shadow: inset 0 1px 0 var(--sphere-edge);
+  }
+
+  .breath-bg {
+    background: radial-gradient(120% 90% at 50% 36%, color-mix(in oklab, var(--card-2) 60%, var(--bg)) 0%, var(--bg) 62%);
+  }
+
+  /* Icono de app: cuadrado redondeado con degradado de su tono. */
+  .tile {
+    --h: 220;
+    --s: 1;
+    background: linear-gradient(
+      160deg,
+      hsl(var(--h) calc(var(--tile-s) * var(--s)) var(--tile-l)),
+      hsl(var(--h) calc(var(--tile-s) * var(--s)) var(--tile-l2))
+    );
+    color: #ffffff;
+    box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.18);
+  }
+
   .field {
     display: block;
-    height: 36px;
+    height: 48px;
     width: 100%;
     border: 0;
-    border-radius: 8px;
-    background: var(--card);
-    padding: 0 12px;
-    font-size: 14px;
+    border-radius: 14px;
+    background: var(--field);
+    padding: 0 16px;
+    font-size: 16px;
     color: var(--fg);
-    box-shadow: var(--sh-button);
     outline: none;
     transition: box-shadow 0.15s ease;
   }
@@ -294,27 +401,30 @@
     color: var(--fg-3);
   }
   .field:focus {
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 28%, transparent), inset 0 0 0 1px var(--accent);
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent) 70%, transparent);
   }
   textarea.field {
     height: auto;
-    padding: 8px 12px;
+    padding: 12px 16px;
     resize: vertical;
     line-height: 1.45;
   }
   select.field {
     appearance: none;
     -webkit-appearance: none;
-    padding-right: 32px;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238b8d94' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5'/%3E%3Cpath d='m7 9 5-5 5 5'/%3E%3C/svg%3E");
+    padding-right: 36px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
-    background-position: right 10px center;
+    background-position: right 14px center;
   }
   input[type="time"].field {
     font-variant-numeric: tabular-nums;
   }
+  input[type="time"].field::-webkit-calendar-picker-indicator {
+    opacity: 0;
+    position: absolute;
+  }
 
-  /* Regiones para arrastrar la ventana en Electron. */
   .drag {
     -webkit-app-region: drag;
   }
@@ -325,110 +435,53 @@
     -webkit-app-region: no-drag;
   }
 
-  /* Icono-monograma de cada web o app, con tono propio y poca saturación. */
-  .tile {
-    --h: 220;
-    --s: 1;
-    background: hsl(var(--h) calc(var(--tile-bg-s) * var(--s)) var(--tile-bg-l));
-    color: hsl(var(--h) calc(var(--tile-fg-s) * var(--s)) var(--tile-fg-l));
-  }
-
-  /* Fondo de «escritorio» que se ve a través de la barra lateral en la versión web. */
-  .wallpaper {
-    background:
-      radial-gradient(70% 60% at 0% 0%, color-mix(in oklab, var(--accent) 30%, var(--wall-1)) 0%, transparent 70%),
-      radial-gradient(60% 60% at 10% 100%, var(--wall-2) 0%, transparent 70%),
-      linear-gradient(180deg, var(--wall-1), var(--wall-2));
-  }
-
-  .glass {
-    background: var(--sidebar);
-    -webkit-backdrop-filter: blur(28px) saturate(160%);
-    backdrop-filter: blur(28px) saturate(160%);
-  }
-
-  .glass-menubar {
-    background: var(--menubar);
-    -webkit-backdrop-filter: blur(24px) saturate(170%);
-    backdrop-filter: blur(24px) saturate(170%);
-  }
-
-  .glass-pop {
-    background: color-mix(in oklab, var(--elevated) 86%, transparent);
-    -webkit-backdrop-filter: blur(30px) saturate(170%);
-    backdrop-filter: blur(30px) saturate(170%);
-  }
-
-  .breath-bg {
-    background: var(--breath-bg);
-  }
-
-  /* Dentro de Electron, la vibrancia nativa sustituye al fondo pintado. */
-  html[data-desktop] body {
-    background: transparent;
-  }
-  html[data-desktop] .wallpaper {
-    display: none;
-  }
-  html[data-desktop] .glass {
-    background: color-mix(in oklab, var(--sidebar) 45%, transparent);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-
-  /* Deslizador con aspecto de macOS. */
   .range {
     -webkit-appearance: none;
     appearance: none;
     width: 100%;
-    height: 22px;
+    height: 24px;
     background: transparent;
   }
   .range::-webkit-slider-runnable-track {
-    height: 4px;
+    height: 6px;
     border-radius: 999px;
-    background: linear-gradient(
-      to right,
-      var(--accent) 0 var(--fill, 50%),
-      var(--track) var(--fill, 50%) 100%
-    );
+    background: linear-gradient(to right, var(--good) 0 var(--fill, 50%), var(--track) var(--fill, 50%) 100%);
   }
   .range::-moz-range-track {
-    height: 4px;
+    height: 6px;
     border-radius: 999px;
     background: var(--track);
   }
   .range::-moz-range-progress {
-    height: 4px;
+    height: 6px;
     border-radius: 999px;
-    background: var(--accent);
+    background: var(--good);
   }
   .range::-webkit-slider-thumb {
     -webkit-appearance: none;
-    width: 18px;
-    height: 18px;
-    margin-top: -7px;
+    width: 24px;
+    height: 24px;
+    margin-top: -9px;
     border-radius: 999px;
     background: #fff;
-    box-shadow: 0 1px 3px rgb(0 0 0 / 0.3), 0 0 0 0.5px rgb(0 0 0 / 0.12);
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
   }
   .range::-moz-range-thumb {
-    width: 18px;
-    height: 18px;
+    width: 24px;
+    height: 24px;
     border: 0;
     border-radius: 999px;
     background: #fff;
-    box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
   }
 
   @keyframes soft-pulse {
     0%,
     100% {
-      outline-color: color-mix(in oklab, var(--accent) 45%, transparent);
+      outline-color: color-mix(in oklab, var(--good) 55%, transparent);
       outline-offset: 1px;
     }
     50% {
-      outline-color: color-mix(in oklab, var(--accent) 0%, transparent);
+      outline-color: color-mix(in oklab, var(--good) 0%, transparent);
       outline-offset: 5px;
     }
   }
@@ -450,7 +503,6 @@
     animation: live-dot 2s ease-in-out infinite;
   }
 
-  /* En pantallas táctiles los objetivos crecen hasta 44 px. */
   @media (pointer: coarse) {
     .tap {
       min-height: 44px;
@@ -462,6 +514,10 @@
     }
   }
 
+  /* Dentro de Electron, la vibrancia nativa sustituye al fondo pintado. */
+  html[data-desktop] body {
+    background: var(--bg);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -473,4 +529,3 @@
     transition-duration: 0.01ms !important;
   }
 }
-

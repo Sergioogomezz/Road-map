@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { NAV } from '../layout/nav'
+import { TAB_ORDER } from '../layout/nav'
 import { bridge } from '../platform/bridge'
 import { getUI } from '../store/ui'
 import { navigate, type Route } from './useHashRoute'
@@ -12,12 +12,12 @@ function isTyping(target: EventTarget | null): boolean {
 
 const anyLayerOpen = () => {
   const ui = getUI()
-  return Boolean(ui.overlay || ui.palette || ui.newBlock || ui.confirm || ui.routineEditor || ui.share)
+  return Boolean(ui.overlay || ui.palette || ui.newBlock || ui.confirm || ui.routineEditor || ui.share || ui.templateEditor || ui.challengeSheet)
 }
 
 /**
- * Atajos globales: ⌘K (o Ctrl+K) abre el lanzador rápido; N, un bloqueo nuevo;
- * 1–6 cambian de sección. En Electron llegan además desde el menú nativo.
+ * Atajos globales: ⌘K (o Ctrl+K) abre el lanzador rápido; N, el bloqueo
+ * rápido; 1 y 2, Inicio y Rutina. En Electron llegan además desde el menú nativo.
  */
 export function useHotkeys() {
   useEffect(() => {
@@ -37,7 +37,7 @@ export function useHotkeys() {
         return
       }
       const n = Number(e.key)
-      if (Number.isInteger(n) && n >= 1 && n <= NAV.length) navigate(NAV[n - 1].route)
+      if (Number.isInteger(n) && n >= 1 && n <= TAB_ORDER.length) navigate(TAB_ORDER[n - 1])
     }
     window.addEventListener('keydown', onKey)
 

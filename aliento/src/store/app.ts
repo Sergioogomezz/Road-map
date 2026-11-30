@@ -2,19 +2,22 @@ import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { CATALOG, DEFAULT_PHRASE, ROUTINE_TEMPLATES } from '../domain/catalog'
 import { getActiveSession } from '../domain/logic'
-import { createEmptyState, createSeedState, defaultPreferences, targetFromCatalog } from '../domain/seed'
+import { createEmptyState, createSeedState, defaultPreferences, routineTargets, targetFromCatalog } from '../domain/seed'
 import type {
   ActivityLog,
-  BlockGroupKey,
   BlockSession,
   BreathRule,
+  DetoxChallengeId,
   DistractionTarget,
   ID,
   PersistedState,
   Preferences,
+  Productivity,
   Profile,
+  QuickTemplate,
   Routine,
   Timestamp,
+  UsageSession,
 } from '../domain/types'
 import { looksLikeDomain, normalizeDomain, normalizeText } from '../lib/duration'
 import { uid } from '../lib/id'
@@ -22,6 +25,7 @@ import { DAY, dayKey, MINUTE } from '../lib/time'
 import { safeStorage } from '../lib/storage'
 
 export const STORAGE_KEY = 'aliento:v1'
+const STORAGE_VERSION = 2
 
 /** Cuánto historial guardamos (los gráficos llegan a 30 días). */
 const KEEP_DAYS = 120
@@ -29,11 +33,14 @@ const KEEP_DAYS = 120
 export interface StartBlockInput {
   durationMin: number
   targetIds: ID[]
-  group: BlockGroupKey
-  label?: string
+  label: string
+  emoji: string
+  templateId?: ID
+  challenge?: DetoxChallengeId
 }
 
 export type RoutineInput = Omit<Routine, 'id' | 'createdAt'>
+export type TemplateInput = Omit<QuickTemplate, 'id'>
 
 interface Actions {
   // Bloqueos
@@ -41,14 +48,19 @@ interface Actions {
   extendBlock(minutes: number): void
   cancelBlock(sessionId: ID): void
   completeExpiredBlocks(now: Timestamp): BlockSession[]
-  // Webs, apps y respiros
+  // Plantillas de bloqueo rápido
+  addTemplate(input: TemplateInput): QuickTemplate
+  updateTemplate(id: ID, patch: Partial<TemplateInput>): void
+  removeTemplate(id: ID): void
+  // Apps, webs y respiros
   addTargetFromCatalog(catalogId: string): DistractionTarget
   addCustomTarget(raw: string): DistractionTarget | null
   ensureRule(targetId: ID): BreathRule
   updateTarget(id: ID, patch: Partial<Omit<DistractionTarget, 'id'>>): void
+  setProductivity(id: ID, productivity: Productivity): void
   updateRule(id: ID, patch: Partial<Omit<BreathRule, 'id' | 'targetId'>>): void
   removeRule(id: ID): void
-  // Registro de decisiones
+  // Registro de decisiones y uso
   logBreath(entry: Pick<ActivityLog, 'kind' | 'targetId' | 'context' | 'minutes' | 'reason'>): void
   logShieldHit(targetId: ID, ref: { sessionId?: ID; routineId?: ID }): void
   grantAllowance(targetId: ID, minutes: number, reminderEveryMin: number | null): void
@@ -61,7 +73,7 @@ interface Actions {
   setRoutineEnabled(id: ID, enabled: boolean): void
   addRoutineFromTemplate(templateId: string): Routine | null
   // Reto, preferencias y datos
-  restartChallenge(): void
+  restartChallenge(lengthDays?: number): void
   setPrefs(patch: Partial<Preferences>): void
   setProfile(patch: Partial<Profile>): void
   resetDemo(): void
@@ -72,9 +84,11 @@ export type AppState = PersistedState & Actions
 
 const pickPersisted = (s: PersistedState): PersistedState => ({
   targets: s.targets,
+  usage: s.usage,
   breathRules: s.breathRules,
   allowances: s.allowances,
   sessions: s.sessions,
+  templates: s.templates,
   routines: s.routines,
   challenge: s.challenge,
   logs: s.logs,
@@ -93,46 +107,48 @@ function newRule(targetId: ID, phrase = DEFAULT_PHRASE): BreathRule {
   return { id: uid(), targetId, enabled: true, pauseSeconds: 10, phrase, reminderEveryMin: 10, createdAt: Date.now() }
 }
 
+/** Convierte un permiso de «entrar igualmente» en tiempo de uso real. */
+function usageFromAllowance(targetId: ID, grantedAt: Timestamp, until: Timestamp, now: Timestamp): UsageSession[] {
+  const end = Math.min(until, now)
+  return end - grantedAt >= 30_000 ? [{ id: uid(), targetId, start: grantedAt, end }] : []
+}
+
 export const useApp = create<AppState>()(
   persist(
     (set, get) => ({
       ...createSeedState(),
 
-      startBlock({ durationMin, targetIds, group, label = '' }) {
+      startBlock({ durationMin, targetIds, label, emoji, templateId, challenge }) {
         const now = Date.now()
         const s = get()
         if (getActiveSession(s.sessions, now) || targetIds.length === 0) return null
         const session: BlockSession = {
           id: uid(),
-          label: label.trim(),
+          label: label.trim() || 'Foco',
+          emoji,
           targetIds: [...targetIds],
-          group,
+          templateId,
+          challenge,
           startedAt: now,
           endsAt: now + durationMin * MINUTE,
           durationMin,
           status: 'active',
-          committed: s.prefs.commitmentMode,
+          committed: s.prefs.commitmentMode || Boolean(challenge),
         }
+        const closing = s.allowances.filter((a) => targetIds.includes(a.targetId))
         set({
           sessions: [session, ...s.sessions],
           logs: [...s.logs, { id: uid(), at: now, kind: 'block_started', sessionId: session.id, minutes: durationMin }],
           // Un bloqueo manda sobre cualquier «entrar igualmente» pendiente.
           allowances: s.allowances.filter((a) => !targetIds.includes(a.targetId)),
-          prefs: {
-            ...s.prefs,
-            lastBlock: {
-              durationMin,
-              group,
-              customTargetIds: group === 'custom' ? [...targetIds] : s.prefs.lastBlock.customTargetIds,
-            },
-          },
+          usage: [...s.usage, ...closing.flatMap((a) => usageFromAllowance(a.targetId, a.grantedAt, a.until, now))],
+          prefs: templateId ? { ...s.prefs, lastBlock: { templateId, durationMin } } : s.prefs,
         })
         return session
       },
 
       extendBlock(minutes) {
-        const now = Date.now()
-        const active = getActiveSession(get().sessions, now)
+        const active = getActiveSession(get().sessions, Date.now())
         if (!active) return
         set((s) => ({
           sessions: s.sessions.map((x) =>
@@ -168,6 +184,23 @@ export const useApp = create<AppState>()(
         return expired
       },
 
+      addTemplate(input) {
+        const t: QuickTemplate = { ...input, id: uid() }
+        set((s) => ({ templates: [...s.templates, t] }))
+        return t
+      },
+
+      updateTemplate(id, patch) {
+        set((s) => ({ templates: s.templates.map((t) => (t.id === id ? { ...t, ...patch } : t)) }))
+      },
+
+      removeTemplate(id) {
+        set((s) => ({
+          templates: s.templates.filter((t) => t.id !== id),
+          prefs: s.prefs.lastBlock.templateId === id ? { ...s.prefs, lastBlock: { ...s.prefs.lastBlock, templateId: null } } : s.prefs,
+        }))
+      },
+
       addTargetFromCatalog(catalogId) {
         const entry = CATALOG.find((c) => c.id === catalogId)
         if (!entry) throw new Error(`No existe la sugerencia ${catalogId}`)
@@ -197,14 +230,15 @@ export const useApp = create<AppState>()(
           get().ensureRule(existing.id)
           return existing
         }
-        const label = isWeb ? value.split('.').slice(-2, -1)[0] ?? value : value
+        const label = isWeb ? (value.split('.').slice(-2, -1)[0] ?? value) : value
         const name = isWeb ? label.charAt(0).toUpperCase() + label.slice(1) : value
         const target: DistractionTarget = {
           id: uid(),
           kind: isWeb ? 'web' : 'app',
           name,
-          match: [isWeb ? value : value],
-          category: 'other',
+          match: [value],
+          category: 'entertainment',
+          productivity: 'unproductive',
           hue: hueFromName(name),
           monogram: name.charAt(0).toUpperCase(),
         }
@@ -229,6 +263,10 @@ export const useApp = create<AppState>()(
         set((s) => ({ targets: s.targets.map((t) => (t.id === id ? { ...t, ...patch } : t)) }))
       },
 
+      setProductivity(id, productivity) {
+        get().updateTarget(id, { productivity })
+      },
+
       updateRule(id, patch) {
         set((s) => ({ breathRules: s.breathRules.map((r) => (r.id === id ? { ...r, ...patch } : r)) }))
       },
@@ -237,16 +275,8 @@ export const useApp = create<AppState>()(
         const s = get()
         const rule = s.breathRules.find((r) => r.id === id)
         if (!rule) return
-        const target = s.targets.find((t) => t.id === rule.targetId)
-        // Una web o app propia que ya no se usa en ningún sitio se va con su respiro.
-        const unused =
-          target &&
-          !target.catalogId &&
-          !s.routines.some((r) => r.targetIds.includes(target.id)) &&
-          !s.sessions.some((x) => x.status === 'active' && x.targetIds.includes(target.id))
         set({
           breathRules: s.breathRules.filter((r) => r.id !== id),
-          targets: unused ? s.targets.filter((t) => t.id !== target.id) : s.targets,
           allowances: s.allowances.filter((a) => a.targetId !== rule.targetId),
         })
       },
@@ -263,8 +293,10 @@ export const useApp = create<AppState>()(
         const now = Date.now()
         const until = now + minutes * MINUTE
         const next = reminderEveryMin && reminderEveryMin < minutes ? now + reminderEveryMin * MINUTE : null
+        const previous = get().allowances.find((a) => a.targetId === targetId)
         set((s) => ({
           allowances: [...s.allowances.filter((a) => a.targetId !== targetId), { targetId, grantedAt: now, until, nextReminderAt: next }],
+          usage: previous ? [...s.usage, ...usageFromAllowance(targetId, previous.grantedAt, previous.until, now)] : s.usage,
         }))
       },
 
@@ -280,7 +312,13 @@ export const useApp = create<AppState>()(
       },
 
       clearAllowance(targetId) {
-        set((s) => ({ allowances: s.allowances.filter((a) => a.targetId !== targetId) }))
+        const now = Date.now()
+        const allowance = get().allowances.find((a) => a.targetId === targetId)
+        if (!allowance) return
+        set((s) => ({
+          allowances: s.allowances.filter((a) => a.targetId !== targetId),
+          usage: [...s.usage, ...usageFromAllowance(targetId, allowance.grantedAt, allowance.until, now)],
+        }))
       },
 
       addRoutine(input) {
@@ -311,20 +349,27 @@ export const useApp = create<AppState>()(
         }
         return get().addRoutine({
           name: tpl.name,
+          emoji: tpl.emoji,
           days: [...tpl.days],
+          allDay: false,
           start: tpl.start,
           end: tpl.end,
           mode: tpl.mode,
-          targetIds: get()
-            .targets.filter((t) => tpl.categories.includes(t.category))
-            .map((t) => t.id),
+          targetIds: routineTargets(get().targets, templateId),
           enabled: true,
           templateId,
         })
       },
 
-      restartChallenge() {
-        set((s) => ({ challenge: { ...s.challenge, startedOn: dayKey(Date.now()), attempt: s.challenge.attempt + 1 } }))
+      restartChallenge(lengthDays) {
+        set((s) => ({
+          challenge: {
+            ...s.challenge,
+            lengthDays: lengthDays ?? s.challenge.lengthDays,
+            startedOn: dayKey(Date.now()),
+            attempt: s.challenge.attempt + 1,
+          },
+        }))
       },
 
       setPrefs(patch) {
@@ -348,9 +393,17 @@ export const useApp = create<AppState>()(
     }),
     {
       name: STORAGE_KEY,
-      version: 1,
+      version: STORAGE_VERSION,
       storage: createJSONStorage(() => safeStorage),
       partialize: (s) => pickPersisted(s),
+      // La versión 1 tenía otro modelo (sin uso de apps ni plantillas): se empieza con datos de ejemplo nuevos.
+      migrate: (persisted, version) => {
+        if (version >= STORAGE_VERSION) return persisted as PersistedState
+        const fresh = createSeedState(Date.now())
+        const old = (persisted ?? {}) as Partial<PersistedState>
+        const theme = old.prefs?.theme
+        return { ...fresh, prefs: { ...fresh.prefs, theme: theme === 'light' || theme === 'system' ? theme : 'dark' } }
+      },
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<PersistedState>
         const cutoff = Date.now() - KEEP_DAYS * DAY
@@ -359,6 +412,7 @@ export const useApp = create<AppState>()(
           ...p,
           prefs: { ...current.prefs, ...(p.prefs ?? {}) },
           logs: (p.logs ?? current.logs).filter((l) => l.at >= cutoff),
+          usage: (p.usage ?? current.usage).filter((u) => u.end >= cutoff),
         }
       },
     },
